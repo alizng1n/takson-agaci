@@ -288,14 +288,6 @@ def main() -> None:
     df, agac = _verileri_yukle()
 
     with st.sidebar:
-        st.header("Veri Seti Özeti")
-        s1, s2 = st.columns(2)
-        s1.metric("Toplam Tür", f"{df['MSW05_Binomial'].nunique():,}".replace(",", "."))
-        s2.metric("Takım", df["MSW05_Order"].nunique())
-        s3, s4 = st.columns(2)
-        s3.metric("Aile", df["MSW05_Family"].nunique())
-        s4.metric("Cins", f"{df['MSW05_Genus'].nunique():,}".replace(",", "."))
-        st.divider()
         st.subheader("Kullanım Notu")
         st.write(
             "Sekmeler üzerinden taksonomik ağaç sorguları yapabilir, tür "
