@@ -1,0 +1,163 @@
+"""Taksonomik Ağaç ve Canlılar Kataloğu terminal uygulaması."""
+
+from typing import Any
+
+import pandas as pd
+
+from src.agac import agaci_yazdir, ortak_ata_ve_mesafe
+from src.gorsel import dendrogram_ciz, karmasiklik_matrisi_ciz
+from src.model import TurSiniflandirici
+from src.utils import baslik_yazdir, evet_hayir_al, tam_sayi_al
+from src.veri import agac_yukle, csv_yukle, tur_bilgisi_getir
+
+_IKILI_SORULAR: list[tuple[str, str]] = [
+    ("tuy_var", "Tüyü (kuş tüyü) var mı? (e/h): "),
+    ("yumurtlar", "Yumurtlayarak mı ürer? (e/h): "),
+    ("sut_uretimi", "Süt üretir mi? (e/h): "),
+    ("suda_yasar", "Suda veya yarı sucul ortamda yaşar mı? (e/h): "),
+    ("ucar", "Uçabilir mi? (e/h): "),
+    ("etobur", "Etobur mu? (e/h): "),
+    ("dis_var", "Dişi var mı? (e/h): "),
+    ("omurgali", "Omurgalı mı? (e/h): "),
+    ("solunum_akciger", "Akciğer solunumu yapar mı? (e/h): "),
+    ("zehirli", "Zehirli mi? (e/h): "),
+    ("yuzgec", "Yüzgeci var mı? (e/h): "),
+    ("kuyruk", "Kuyruğu var mı? (e/h): "),
+]
+
+
+def _menu_goster() -> None:
+    """Ana menü seçeneklerini ekrana yazdırır."""
+    baslik_yazdir("TAKSONOMİK AĞAÇ VE CANLILAR KATALOĞU")
+    print("[1] Taksonomik Ağacı Görüntüle (ASCII Ağaç)")
+    print("[2] İki Tür Arasındaki Ortak Ata ve Evrimsel Mesafeyi Bul")
+    print("[3] Bir Türün Özelliklerini İncele (Katalog Araması)")
+    print("[4] ML Modellerini Eğit ve Karşılaştır (Random Forest vs KNN)")
+    print("[5] Dendrogram (Benzerlik Ağacı) ve Karmaşıklık Matrisi Üret")
+    print("[6] Yeni Bir Canlının Sınıfını Tahmin Et (13 özellik sorarak)")
+    print("[0] Çıkış")
+
+
+def _ortak_ata_isle(agac: dict[str, Any]) -> None:
+    """Kullanıcıdan iki tür alıp ortak ata ve evrimsel mesafeyi gösterir."""
+    tur1 = input("1. Tür adı (örn. Aslan): ").strip()
+    tur2 = input("2. Tür adı (örn. Yunus): ").strip()
+    sonuc = ortak_ata_ve_mesafe(agac, tur1, tur2)
+
+    if sonuc is None:
+        print("Belirtilen türlerden biri veya her ikisi ağaçta bulunamadı.")
+        return
+
+    print(f"\n1. Tür      : {sonuc['tur1']}")
+    print(f"   Yol      : {' -> '.join(sonuc['yol1'])}")
+    print(f"2. Tür      : {sonuc['tur2']}")
+    print(f"   Yol      : {' -> '.join(sonuc['yol2'])}")
+    print(f"Ortak Ata   : {sonuc['ortak_ata']}")
+    print(f"Adım Mesafe : {sonuc['mesafe']}")
+
+
+def _tur_incele_isle(df: pd.DataFrame) -> None:
+    """Kullanıcıdan tür adı alıp katalogdaki tüm özelliklerini yazdırır."""
+    tur_adi = input("Aranacak tür adı: ").strip()
+    bilgi = tur_bilgisi_getir(df, tur_adi)
+
+    if bilgi is None:
+        print(f"'{tur_adi}' adlı tür katalogda bulunamadı.")
+        return
+
+    print(f"\n--- {bilgi['tur_adi']} ({bilgi['bilimsel_ad']}) ---")
+    for anahtar, deger in bilgi.items():
+        if anahtar not in {"tur_adi", "bilimsel_ad"}:
+            print(f"  {anahtar:<18}: {deger}")
+
+
+def _modelleri_karsilastir_isle(df: pd.DataFrame) -> dict[str, Any]:
+    """Random Forest ve KNN modellerini eğitip metriklerini karşılaştırır."""
+    rf_sonuc = TurSiniflandirici("rf").egit_ve_degerlendir(df)
+    knn_sonuc = TurSiniflandirici("knn").egit_ve_degerlendir(df)
+
+    baslik = f"{'Metrik':<14} | {'Random Forest':>14} | {'KNN':>14}"
+    print(f"\n{baslik}")
+    print("-" * len(baslik))
+    metrikler = [
+        ("Accuracy", "accuracy"),
+        ("Precision", "precision"),
+        ("Recall", "recall"),
+        ("F1 (Macro)", "f1"),
+        ("CV Ort (3-kat)", "cv_ort"),
+    ]
+    for etiket, anahtar in metrikler:
+        print(
+            f"{etiket:<14} | {rf_sonuc[anahtar]:>14.4f} | {knn_sonuc[anahtar]:>14.4f}"
+        )
+    return rf_sonuc
+
+
+def _gorsel_uret_isle(df: pd.DataFrame) -> None:
+    """Dendrogram ve Random Forest karmaşıklık matrisini PNG olarak üretir."""
+    rf_sonuc = TurSiniflandirici("rf").egit_ve_degerlendir(df)
+    dend_yol = dendrogram_ciz(df, "dendrogram.png")
+    matris_yol = karmasiklik_matrisi_ciz(
+        rf_sonuc, model_adi="Random Forest", dosya_yolu="karmasiklik_matrisi.png"
+    )
+    print(f"Dendrogram kaydedildi        : {dend_yol}")
+    print(f"Karmaşıklık matrisi kaydedildi: {matris_yol}")
+
+
+def _yeni_canli_tahmin_isle(df: pd.DataFrame) -> None:
+    """Kullanıcıdan 13 özellik alıp Random Forest ile sınıf tahmini yapar."""
+    print("\nCanlının biyolojik özelliklerini giriniz:")
+    ozellikler: dict[str, int] = {}
+    for sutun, soru in _IKILI_SORULAR:
+        ozellikler[sutun] = evet_hayir_al(soru)
+    ozellikler["bacak_sayisi"] = tam_sayi_al(
+        "Bacak sayısı (0, 2, 4, 6, 8): ", alt=0, ust=8
+    )
+
+    model = TurSiniflandirici("rf")
+    model.egit_ve_degerlendir(df)
+    tahmin, olasilik = model.tahmin_et(ozellikler)
+
+    print(f"\nTahmin Edilen Sınıf: {tahmin}")
+    if olasilik is not None:
+        print(f"Tahmin Olasılığı   : {olasilik:.2%}")
+
+
+def main() -> None:
+    """Uygulamayı başlatır ve etkileşimli terminal menüsünü çalıştırır."""
+    try:
+        agac = agac_yukle()
+        df = csv_yukle()
+    except Exception as hata:
+        print(f"Veri yükleme hatası: {hata}")
+        return
+
+    while True:
+        _menu_goster()
+        secim = tam_sayi_al("\nSeçiminiz (0-6): ", alt=0, ust=6)
+
+        if secim == 0:
+            print("Programdan çıkılıyor. Hoşça kalın!")
+            break
+        elif secim == 1:
+            baslik_yazdir("TAKSONOMİK AĞAÇ")
+            agaci_yazdir(agac)
+        elif secim == 2:
+            baslik_yazdir("ORTAK ATA VE EVRİMSEL MESAFE")
+            _ortak_ata_isle(agac)
+        elif secim == 3:
+            baslik_yazdir("TÜR KATALOĞU ARAMASI")
+            _tur_incele_isle(df)
+        elif secim == 4:
+            baslik_yazdir("MODEL KARŞILAŞTIRMASI (RF vs KNN)")
+            _modelleri_karsilastir_isle(df)
+        elif secim == 5:
+            baslik_yazdir("GÖRSEL ÇIKTI ÜRETİMİ")
+            _gorsel_uret_isle(df)
+        elif secim == 6:
+            baslik_yazdir("YENİ CANLI SINIF TAHMİNİ")
+            _yeni_canli_tahmin_isle(df)
+
+
+if __name__ == "__main__":
+    main()
