@@ -1,0 +1,46 @@
+tur_adi,bilimsel_ad,sinif,tuy_var,yumurtlar,sut_uretimi,suda_yasar,ucar,etobur,dis_var,omurgali,solunum_akciger,zehirli,yuzgec,bacak_sayisi,kuyruk
+Aslan,Panthera leo,Memeliler,0,0,1,0,0,1,1,1,1,0,0,4,1
+Boz Ayı,Ursus arctos,Memeliler,0,0,1,0,0,1,1,1,1,0,0,4,1
+Kurt,Canis lupus,Memeliler,0,0,1,0,0,1,1,1,1,0,0,4,1
+Su Samuru,Lutra lutra,Memeliler,0,0,1,1,0,1,1,1,1,0,0,4,1
+Şempanze,Pan troglodytes,Memeliler,0,0,1,0,0,0,1,1,1,0,0,2,0
+Afalina Yunusu,Tursiops truncatus,Memeliler,0,0,1,1,0,1,1,1,1,0,1,0,1
+Kızıl Geyik,Cervus elaphus,Memeliler,0,0,1,0,0,0,1,1,1,0,0,4,1
+Büyük Nalburunlu Yarasa,Rhinolophus ferrumequinum,Memeliler,0,0,1,0,1,1,1,1,1,0,0,2,1
+Afrika Savan Fili,Loxodonta africana,Memeliler,0,0,1,0,0,0,1,1,1,0,0,4,1
+Ornitorenk,Ornithorhynchus anatinus,Memeliler,0,1,1,1,0,1,0,1,1,1,0,4,1
+Kaya Kartalı,Aquila chrysaetos,Kuşlar,1,1,0,0,1,1,0,1,1,0,0,2,1
+Puhu Kuşu,Bubo bubo,Kuşlar,1,1,0,0,1,1,0,1,1,0,0,2,1
+Ev Serçesi,Passer domesticus,Kuşlar,1,1,0,0,1,0,0,1,1,0,0,2,1
+Yeşilbaş Ördek,Anas platyrhynchos,Kuşlar,1,1,0,1,1,0,0,1,1,0,0,2,1
+İmparator Penguen,Aptenodytes forsteri,Kuşlar,1,1,0,1,0,1,0,1,1,0,0,2,1
+Devekuşu,Struthio camelus,Kuşlar,1,1,0,0,0,0,0,1,1,0,0,2,1
+Muhabbet Kuşu,Melopsittacus undulatus,Kuşlar,1,1,0,0,1,0,0,1,1,0,0,2,1
+Ak Leylek,Ciconia ciconia,Kuşlar,1,1,0,0,1,1,0,1,1,0,0,2,1
+Hint Kobrası,Naja naja,Sürüngenler,0,1,0,0,0,1,1,1,1,1,0,0,1
+Komodo Ejderi,Varanus komodoensis,Sürüngenler,0,1,0,0,0,1,1,1,1,1,0,4,1
+Akdeniz Bukalemunu,Chamaeleo chamaeleon,Sürüngenler,0,1,0,0,0,1,1,1,1,0,0,4,1
+İribaş Deniz Kaplumbağası,Caretta caretta,Sürüngenler,0,1,0,1,0,1,0,1,1,0,0,4,1
+Tosbağa,Testudo graeca,Sürüngenler,0,1,0,0,0,0,0,1,1,0,0,4,1
+Nil Timsahı,Crocodylus niloticus,Sürüngenler,0,1,0,1,0,1,1,1,1,0,0,4,1
+Amerikan Alligatörü,Alligator mississippiensis,Sürüngenler,0,1,0,1,0,1,1,1,1,0,0,4,1
+Yeşil Ağaç Kurbağası,Hyla arborea,Amfibiler,0,1,0,0,0,1,1,1,1,0,0,4,0
+Zehirli Ok Kurbağası,Dendrobates tinctorius,Amfibiler,0,1,0,0,0,1,1,1,1,1,0,4,0
+Ova Kurbağası,Pelophylax ridibundus,Amfibiler,0,1,0,1,0,1,1,1,1,0,0,4,0
+Lekeli Semender,Salamandra salamandra,Amfibiler,0,1,0,0,0,1,1,1,1,1,0,4,1
+Aksolotl,Ambystoma mexicanum,Amfibiler,0,1,0,1,0,1,1,1,0,0,0,4,1
+Büyük Su Semenderi,Triturus cristatus,Amfibiler,0,1,0,1,0,1,1,1,1,0,0,4,1
+Büyük Beyaz Köpekbalığı,Carcharodon carcharias,Balıklar,0,1,0,1,0,1,1,1,0,0,1,0,1
+İğneli Vatoz,Dasyatis pastinaca,Balıklar,0,1,0,1,0,1,1,1,0,1,1,0,1
+Sazan,Cyprinus carpio,Balıklar,0,1,0,1,0,0,0,1,0,0,1,0,1
+Atlantik Somonu,Salmo salar,Balıklar,0,1,0,1,0,1,1,1,0,0,1,0,1
+Palyaço Balığı,Amphiprion ocellaris,Balıklar,0,1,0,1,0,0,1,1,0,0,1,0,1
+Denizatı,Hippocampus hippocampus,Balıklar,0,1,0,1,0,1,0,1,0,0,1,0,1
+Avrupa Yılanbalığı,Anguilla anguilla,Balıklar,0,1,0,1,0,1,1,1,0,0,1,0,1
+Bal Arısı,Apis mellifera,Böcekler,0,1,0,0,1,0,0,0,0,1,0,6,0
+Kral Kelebeği,Danaus plexippus,Böcekler,0,1,0,0,1,0,0,0,0,0,0,6,0
+Yedi Noktalı Uğur Böceği,Coccinella septempunctata,Böcekler,0,1,0,0,1,1,0,0,0,0,0,6,0
+Göçmen Çekirge,Locusta migratoria,Böcekler,0,1,0,0,1,0,0,0,0,0,0,6,0
+İmparator Kızböceği,Anax imperator,Böcekler,0,1,0,0,1,1,0,0,0,0,0,6,0
+Karadul Örümceği,Latrodectus mactans,Örümceğimsiler,0,1,0,0,0,1,0,0,0,1,0,8,0
+Sarı Akrep,Leiurus quinquestriatus,Örümceğimsiler,0,1,0,0,0,1,0,0,0,1,0,8,1

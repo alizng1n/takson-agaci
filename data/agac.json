@@ -1,0 +1,483 @@
+{
+  "isim": "Hayvanlar (Animalia)",
+  "seviye": "Alem",
+  "alt_dallar": [
+    {
+      "isim": "Kordalılar (Chordata)",
+      "seviye": "Şube",
+      "alt_dallar": [
+        {
+          "isim": "Memeliler (Mammalia)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Etçiller (Carnivora)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Aslan (Panthera leo)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Boz Ayı (Ursus arctos)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Kurt (Canis lupus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Su Samuru (Lutra lutra)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Primatlar (Primates)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Şempanze (Pan troglodytes)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Çift Toynaklılar ve Balinalar (Cetartiodactyla)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Afalina Yunusu (Tursiops truncatus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Kızıl Geyik (Cervus elaphus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Yarasalar (Chiroptera)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Büyük Nalburunlu Yarasa (Rhinolophus ferrumequinum)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Hortumlular (Proboscidea)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Afrika Savan Fili (Loxodonta africana)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Tek Delikliler (Monotremata)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Ornitorenk (Ornithorhynchus anatinus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "isim": "Kuşlar (Aves)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Kartallar ve Atmacalar (Accipitriformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Kaya Kartalı (Aquila chrysaetos)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Baykuşlar (Strigiformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Puhu Kuşu (Bubo bubo)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Ötücü Kuşlar (Passeriformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Ev Serçesi (Passer domesticus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Kazsılar (Anseriformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Yeşilbaş Ördek (Anas platyrhynchos)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Penguenler (Sphenisciformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "İmparator Penguen (Aptenodytes forsteri)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Devekuşugiller (Struthioniformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Devekuşu (Struthio camelus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Papağanlar (Psittaciformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Muhabbet Kuşu (Melopsittacus undulatus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Leyleksiler (Ciconiiformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Ak Leylek (Ciconia ciconia)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "isim": "Sürüngenler (Reptilia)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Pullular (Squamata)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Hint Kobrası (Naja naja)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Komodo Ejderi (Varanus komodoensis)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Akdeniz Bukalemunu (Chamaeleo chamaeleon)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Kaplumbağalar (Testudines)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "İribaş Deniz Kaplumbağası (Caretta caretta)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Tosbağa (Testudo graeca)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Timsahlar (Crocodilia)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Nil Timsahı (Crocodylus niloticus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Amerikan Alligatörü (Alligator mississippiensis)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "isim": "Amfibiler (Amphibia)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Kuyruksuz Kurbağalar (Anura)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Yeşil Ağaç Kurbağası (Hyla arborea)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Zehirli Ok Kurbağası (Dendrobates tinctorius)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Ova Kurbağası (Pelophylax ridibundus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Kuyruklu Kurbağalar (Urodela)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Lekeli Semender (Salamandra salamandra)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Aksolotl (Ambystoma mexicanum)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                },
+                {
+                  "isim": "Büyük Su Semenderi (Triturus cristatus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "isim": "Balıklar (Pisces)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Dikensiz Köpekbalıkları (Lamniformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Büyük Beyaz Köpekbalığı (Carcharodon carcharias)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Vatozlar (Myliobatiformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "İğneli Vatoz (Dasyatis pastinaca)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Sazansılar (Cypriniformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Sazan (Cyprinus carpio)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Alabalıksılar (Salmoniformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Atlantik Somonu (Salmo salar)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Levreksiler (Perciformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Palyaço Balığı (Amphiprion ocellaris)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Denizatıgiller (Syngnathiformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Denizatı (Hippocampus hippocampus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Yılanbalığıgiller (Anguilliformes)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Avrupa Yılanbalığı (Anguilla anguilla)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isim": "Eklembacaklılar (Arthropoda)",
+      "seviye": "Şube",
+      "alt_dallar": [
+        {
+          "isim": "Böcekler (Insecta)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Zarkanatlılar (Hymenoptera)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Bal Arısı (Apis mellifera)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Pullukanatlılar (Lepidoptera)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Kral Kelebeği (Danaus plexippus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Kınkanatlılar (Coleoptera)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Yedi Noktalı Uğur Böceği (Coccinella septempunctata)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Düzkanatlılar (Orthoptera)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Göçmen Çekirge (Locusta migratoria)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Kızböcekleri (Odonata)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "İmparator Kızböceği (Anax imperator)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "isim": "Örümceğimsiler (Arachnida)",
+          "seviye": "Sınıf",
+          "alt_dallar": [
+            {
+              "isim": "Örümcekler (Araneae)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Karadul Örümceği (Latrodectus mactans)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            },
+            {
+              "isim": "Akrepler (Scorpiones)",
+              "seviye": "Takım",
+              "alt_dallar": [
+                {
+                  "isim": "Sarı Akrep (Leiurus quinquestriatus)",
+                  "seviye": "Tür",
+                  "alt_dallar": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
