@@ -6,9 +6,11 @@ import pandas as pd
 
 from src.agac import agaci_yazdir, ortak_ata_ve_mesafe
 from src.gorsel import dendrogram_ciz, karmasiklik_matrisi_ciz
-from src.model import TurSiniflandirici
+from src.model import MODELS_DIZINI, TurSiniflandirici
 from src.utils import baslik_yazdir, evet_hayir_al, tam_sayi_al
 from src.veri import agac_yukle, csv_yukle, tur_bilgisi_getir
+
+TUR_RF_MODEL_YOLU = MODELS_DIZINI / "tur_rf.joblib"
 
 _IKILI_SORULAR: list[tuple[str, str]] = [
     ("tuy_var", "Tüyü (kuş tüyü) var mı? (e/h): "),
@@ -35,6 +37,7 @@ def _menu_goster() -> None:
     print("[4] ML Modellerini Eğit ve Karşılaştır (Random Forest vs KNN)")
     print("[5] Dendrogram (Benzerlik Ağacı) ve Karmaşıklık Matrisi Üret")
     print("[6] Yeni Bir Canlının Sınıfını Tahmin Et (13 özellik sorarak)")
+    print("[7] Modeli Yeniden Eğit ve Kaydet (Random Forest)")
     print("[0] Çıkış")
 
 
@@ -93,9 +96,26 @@ def _modelleri_karsilastir_isle(df: pd.DataFrame) -> dict[str, Any]:
     return rf_sonuc
 
 
+def _rf_model_getir_veya_egit(
+    df: pd.DataFrame, yeniden_egit: bool = False
+) -> TurSiniflandirici:
+    """Kayıtlı Random Forest modelini yükler; yoksa veya istenirse eğitip kaydeder."""
+    if not yeniden_egit and TUR_RF_MODEL_YOLU.exists():
+        model = TurSiniflandirici.yukle(TUR_RF_MODEL_YOLU)
+        print(f"Kayıtlı model diskten yüklendi: {TUR_RF_MODEL_YOLU}")
+        return model
+
+    model = TurSiniflandirici("rf")
+    model.egit_ve_degerlendir(df)
+    kaydedilen = model.kaydet(TUR_RF_MODEL_YOLU)
+    print(f"Model eğitildi ve diske kaydedildi: {kaydedilen}")
+    return model
+
+
 def _gorsel_uret_isle(df: pd.DataFrame) -> None:
     """Dendrogram ve Random Forest karmaşıklık matrisini PNG olarak üretir."""
-    rf_sonuc = TurSiniflandirici("rf").egit_ve_degerlendir(df)
+    model = _rf_model_getir_veya_egit(df)
+    rf_sonuc = model.son_sonuc or model.egit_ve_degerlendir(df)
     dend_yol = dendrogram_ciz(df, "dendrogram.png")
     matris_yol = karmasiklik_matrisi_ciz(
         rf_sonuc, model_adi="Random Forest", dosya_yolu="karmasiklik_matrisi.png"
@@ -105,7 +125,7 @@ def _gorsel_uret_isle(df: pd.DataFrame) -> None:
 
 
 def _yeni_canli_tahmin_isle(df: pd.DataFrame) -> None:
-    """Kullanıcıdan 13 özellik alıp Random Forest ile sınıf tahmini yapar."""
+    """Kullanıcıdan 13 özellik alıp kayıtlı Random Forest ile sınıf tahmini yapar."""
     print("\nCanlının biyolojik özelliklerini giriniz:")
     ozellikler: dict[str, int] = {}
     for sutun, soru in _IKILI_SORULAR:
@@ -114,13 +134,19 @@ def _yeni_canli_tahmin_isle(df: pd.DataFrame) -> None:
         "Bacak sayısı (0, 2, 4, 6, 8): ", alt=0, ust=8
     )
 
-    model = TurSiniflandirici("rf")
-    model.egit_ve_degerlendir(df)
+    model = _rf_model_getir_veya_egit(df)
     tahmin, olasilik = model.tahmin_et(ozellikler)
 
     print(f"\nTahmin Edilen Sınıf: {tahmin}")
     if olasilik is not None:
         print(f"Tahmin Olasılığı   : {olasilik:.2%}")
+
+
+def _modeli_yeniden_egit_isle(df: pd.DataFrame) -> None:
+    """Random Forest modelini sıfırdan eğitir ve diske kaydeder."""
+    model = _rf_model_getir_veya_egit(df, yeniden_egit=True)
+    if model.son_sonuc is not None:
+        print(f"Test Doğruluğu (Accuracy): {model.son_sonuc['accuracy']:.4f}")
 
 
 def main() -> None:
@@ -134,7 +160,7 @@ def main() -> None:
 
     while True:
         _menu_goster()
-        secim = tam_sayi_al("\nSeçiminiz (0-6): ", alt=0, ust=6)
+        secim = tam_sayi_al("\nSeçiminiz (0-7): ", alt=0, ust=7)
 
         if secim == 0:
             print("Programdan çıkılıyor. Hoşça kalın!")
@@ -157,6 +183,9 @@ def main() -> None:
         elif secim == 6:
             baslik_yazdir("YENİ CANLI SINIF TAHMİNİ")
             _yeni_canli_tahmin_isle(df)
+        elif secim == 7:
+            baslik_yazdir("MODELİ YENİDEN EĞİT VE KAYDET")
+            _modeli_yeniden_egit_isle(df)
 
 
 if __name__ == "__main__":

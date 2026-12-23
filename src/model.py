@@ -1,7 +1,9 @@
-"""Tür sınıflandırma için makine öğrenmesi modeli eğitim ve tahmin modülü."""
+"""Tür sınıflandırma için makine öğrenmesi modeli eğitim, kaydetme ve tahmin modülü."""
 
-from typing import Any
+from pathlib import Path
+from typing import Any, TypeVar
 
+import joblib
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
@@ -19,8 +21,116 @@ from sklearn.preprocessing import StandardScaler
 
 from src.veri import ozellik_sutunlari, pantheria_ozellik_sutunlari
 
+MODELS_DIZINI = Path(__file__).resolve().parent.parent / "models"
 
-class TurSiniflandirici:
+_TSiniflandirici = TypeVar("_TSiniflandirici", bound="_TabanSiniflandirici")
+
+
+class _TabanSiniflandirici:
+    """Sınıflandırma modelleri için ortak tahmin, kaydetme ve yükleme davranışları."""
+
+    model: Any
+    model_tipi: str
+    ozellikler: list[str]
+    siniflar: list[str]
+    egitildi: bool
+    son_sonuc: dict[str, Any] | None
+
+    def _temel_alanlari_baslat(self, model_tipi: str) -> None:
+        self.model_tipi = model_tipi
+        self.ozellikler = []
+        self.siniflar = []
+        self.egitildi = False
+        self.son_sonuc = None
+
+    def tahmin_et(
+        self, ozellik_sozlugu: dict[str, int | float]
+    ) -> tuple[str, float | None]:
+        """Verilen özellik sözlüğü için sınıf tahmini ve olasılık döndürür.
+
+        Args:
+            ozellik_sozlugu: Modelin beklediği özellik adları ve sayısal değerleri.
+
+        Returns:
+            (tahmin_edilen_sinif, en_yuksek_olasilik) demeti.
+
+        Raises:
+            RuntimeError: Model henüz eğitilmeden tahmin yapılmak istenirse.
+        """
+        if not self.egitildi:
+            raise RuntimeError(
+                "Model henüz eğitilmedi. Önce egit_ve_degerlendir() çağrılmalıdır."
+            )
+
+        girdi_df = pd.DataFrame([ozellik_sozlugu])[self.ozellikler]
+        tahmin = str(self.model.predict(girdi_df)[0])
+
+        olasilik: float | None = None
+        if hasattr(self.model, "predict_proba"):
+            olasilik = float(self.model.predict_proba(girdi_df).max())
+
+        return tahmin, olasilik
+
+    def kaydet(self, yol: str | Path) -> Path:
+        """Eğitilmiş modeli ve meta verilerini joblib ile diske kaydeder.
+
+        Args:
+            yol: Modelin kaydedileceği dosya yolu.
+
+        Returns:
+            Kaydedilen dosyanın Path nesnesi.
+
+        Raises:
+            RuntimeError: Model henüz eğitilmeden kaydedilmek istenirse.
+        """
+        if not self.egitildi:
+            raise RuntimeError(
+                "Model henüz eğitilmedi. Kaydetmeden önce egit_ve_degerlendir() çağrılmalıdır."
+            )
+
+        hedef = Path(yol)
+        hedef.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(
+            {
+                "model": self.model,
+                "model_tipi": self.model_tipi,
+                "ozellikler": self.ozellikler,
+                "siniflar": self.siniflar,
+                "egitildi": self.egitildi,
+                "son_sonuc": self.son_sonuc,
+            },
+            hedef,
+        )
+        return hedef
+
+    @classmethod
+    def yukle(cls: type[_TSiniflandirici], yol: str | Path) -> _TSiniflandirici:
+        """Diskte kayıtlı bir modeli joblib ile yükler.
+
+        Args:
+            yol: Kayıtlı model dosyasının yolu.
+
+        Returns:
+            Eğitilmiş durumda sınıf örneği.
+
+        Raises:
+            FileNotFoundError: Belirtilen yolda model dosyası yoksa.
+        """
+        kaynak = Path(yol)
+        if not kaynak.exists():
+            raise FileNotFoundError(f"Kayıtlı model bulunamadı: {kaynak}")
+
+        veri = joblib.load(kaynak)
+        nesne = cls(model_tipi=veri["model_tipi"])
+        nesne.model = veri["model"]
+        nesne.ozellikler = veri["ozellikler"]
+        nesne.siniflar = veri["siniflar"]
+        nesne.egitildi = veri["egitildi"]
+        nesne.son_sonuc = veri.get("son_sonuc")
+        return nesne
+
+
+class TurSiniflandirici(_TabanSiniflandirici):
     """Biyolojik özelliklere göre canlı sınıfını tahmin eden sınıflandırıcı."""
 
     def __init__(self, model_tipi: str = "rf") -> None:
@@ -47,10 +157,7 @@ class TurSiniflandirici:
                 f"Geçersiz model tipi: '{model_tipi}'. 'rf' veya 'knn' olmalıdır."
             )
 
-        self.model_tipi: str = secim
-        self.ozellikler: list[str] = []
-        self.siniflar: list[str] = []
-        self.egitildi: bool = False
+        self._temel_alanlari_baslat(secim)
 
     def egit_ve_degerlendir(self, df: pd.DataFrame) -> dict[str, Any]:
         """Modeli eğitim verisiyle eğitir ve test verisi üzerinde değerlendirir.
@@ -88,7 +195,7 @@ class TurSiniflandirici:
                 self.model, X, y, cv=kf, scoring="accuracy"
             )
 
-        return {
+        self.son_sonuc = {
             "accuracy": float(accuracy_score(y_test, y_pred)),
             "precision": float(
                 precision_score(y_test, y_pred, average="macro", zero_division=0)
@@ -107,37 +214,10 @@ class TurSiniflandirici:
             "y_pred": y_pred.tolist(),
             "cv_ort": float(cv_skorlar.mean()),
         }
-
-    def tahmin_et(
-        self, ozellik_sozlugu: dict[str, int | float]
-    ) -> tuple[str, float | None]:
-        """Verilen özellik sözlüğü için sınıf tahmini ve olasılık döndürür.
-
-        Args:
-            ozellik_sozlugu: Modelin beklediği özellik adları ve sayısal değerleri.
-
-        Returns:
-            (tahmin_edilen_sinif, en_yuksek_olasilik) demeti.
-
-        Raises:
-            RuntimeError: Model henüz eğitilmeden tahmin yapılmak istenirse.
-        """
-        if not self.egitildi:
-            raise RuntimeError(
-                "Model henüz eğitilmedi. Önce egit_ve_degerlendir() çağrılmalıdır."
-            )
-
-        girdi_df = pd.DataFrame([ozellik_sozlugu])[self.ozellikler]
-        tahmin = str(self.model.predict(girdi_df)[0])
-
-        olasilik: float | None = None
-        if hasattr(self.model, "predict_proba"):
-            olasilik = float(self.model.predict_proba(girdi_df).max())
-
-        return tahmin, olasilik
+        return self.son_sonuc
 
 
-class PantheriaSiniflandirici:
+class PantheriaSiniflandirici(_TabanSiniflandirici):
     """PanTHERIA veri setindeki ekolojik özelliklerden memeli takımını tahmin eder."""
 
     def __init__(self, model_tipi: str = "rf") -> None:
@@ -167,10 +247,7 @@ class PantheriaSiniflandirici:
                 f"Geçersiz model tipi: '{model_tipi}'. 'rf' veya 'knn' olmalıdır."
             )
 
-        self.model_tipi: str = secim
-        self.ozellikler: list[str] = []
-        self.siniflar: list[str] = []
-        self.egitildi: bool = False
+        self._temel_alanlari_baslat(secim)
 
     def egit_ve_degerlendir(
         self,
@@ -222,7 +299,7 @@ class PantheriaSiniflandirici:
                 self.model, X, y, cv=kf, scoring="accuracy"
             )
 
-        return {
+        self.son_sonuc = {
             "accuracy": float(accuracy_score(y_test, y_pred)),
             "precision": float(
                 precision_score(y_test, y_pred, average="macro", zero_division=0)
@@ -242,3 +319,4 @@ class PantheriaSiniflandirici:
             "cv_ort": float(cv_skorlar.mean()),
             "kullanilan_tur_sayisi": len(filtreli_df),
         }
+        return self.son_sonuc

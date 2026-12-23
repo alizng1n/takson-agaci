@@ -8,7 +8,7 @@ import streamlit as st
 
 from src.agac import ortak_ata_ve_mesafe
 from src.gorsel import karmasiklik_matrisi_ciz, pantheria_dendrogram_ciz
-from src.model import PantheriaSiniflandirici
+from src.model import MODELS_DIZINI, PantheriaSiniflandirici
 from src.veri import (
     PANTHERIA_AGAC_YOLU,
     agac_yukle,
@@ -189,6 +189,21 @@ def _dendrogram_sekmesi(df: pd.DataFrame) -> None:
         st.image(gorsel_yolu, use_column_width=True)
 
 
+@st.cache_resource
+def _pantheria_modeli_egit_ve_kaydet(
+    _df: pd.DataFrame, model_tipi: str, min_ornek: int
+) -> tuple[PantheriaSiniflandirici, dict[str, Any], str]:
+    """Modeli eğitir, önbelleğe alır ve joblib ile models/ klasörüne kaydeder."""
+    siniflandirici = PantheriaSiniflandirici(model_tipi=model_tipi)
+    sonuc = siniflandirici.egit_ve_degerlendir(
+        _df, min_ornek=min_ornek, hedef_sutun="MSW05_Order"
+    )
+    model_yolu = siniflandirici.kaydet(
+        MODELS_DIZINI / f"pantheria_{model_tipi}_min{min_ornek}.joblib"
+    )
+    return siniflandirici, sonuc, str(model_yolu)
+
+
 def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
     """Random Forest veya KNN modeli eğiterek performans metriklerini gösterir."""
     st.caption(
@@ -216,9 +231,8 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
 
     if st.button("Modeli Eğit ve Değerlendir"):
         with st.spinner("Model eğitiliyor ve değerlendiriliyor..."):
-            siniflandirici = PantheriaSiniflandirici(model_tipi=model_tipi)
-            sonuc = siniflandirici.egit_ve_degerlendir(
-                df, min_ornek=min_ornek, hedef_sutun="MSW05_Order"
+            _, sonuc, model_yolu = _pantheria_modeli_egit_ve_kaydet(
+                df, model_tipi, min_ornek
             )
             model_adi = "Random Forest" if model_tipi == "rf" else "KNN"
             matris_yolu = karmasiklik_matrisi_ciz(
@@ -226,10 +240,19 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
                 model_adi=f"PanTHERIA {model_adi}",
                 dosya_yolu="pantheria_karmasiklik_matrisi.png",
             )
+            st.session_state["model_lab_sonuc"] = {
+                "sonuc": sonuc,
+                "matris_yolu": matris_yolu,
+                "model_yolu": model_yolu,
+            }
 
+    kayitli = st.session_state.get("model_lab_sonuc")
+    if kayitli is not None:
+        sonuc = kayitli["sonuc"]
         st.caption(
             f"Eğitimde kullanılan toplam tür sayısı: {sonuc['kullanilan_tur_sayisi']} | "
-            f"Takım sayısı: {len(sonuc['siniflar'])}"
+            f"Takım sayısı: {len(sonuc['siniflar'])} | "
+            f"Kayıtlı model: {kayitli['model_yolu']}"
         )
 
         m1, m2, m3, m4, m5 = st.columns(5)
@@ -239,7 +262,7 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
         m4.metric("F1 (Macro)", f"{sonuc['f1']:.4f}")
         m5.metric("CV Ort (3-kat)", f"{sonuc['cv_ort']:.4f}")
 
-        st.image(matris_yolu, use_column_width=True)
+        st.image(kayitli["matris_yolu"], use_column_width=True)
 
 
 def main() -> None:
