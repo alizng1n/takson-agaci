@@ -283,9 +283,34 @@ def _wikipedia_ozeti_getir(tur_adi: str, _surum: int = 2) -> dict[str, str] | No
     return {"gorsel_url": gorsel_url, "ozet": ozet}
 
 
+_HAYVAN_SESI_ANAHTAR_KELIMELERI = (
+    "roar",
+    "call",
+    "sound",
+    "vocalization",
+    "howl",
+    "growl",
+    "bark",
+    "song",
+    "cry",
+)
+_KONUSMA_ONEKLERI = ("en-", "de-", "de ", "fr-", "nl-", "tr-", "uk-", "ru-", "es-")
+_KONUSMA_KELIMELERI = ("wikipedia", "spoken", "article", "pronunciation", "leeuw")
+
+
+def _ses_dosyasi_uygun_mu(baslik: str) -> bool:
+    """Sesli makale veya telaffuz kaydı olmayan ses dosyalarını ayırır."""
+    ad = baslik.casefold()
+    if ad.startswith("file:"):
+        ad = ad[5:]
+    if ad.startswith(_KONUSMA_ONEKLERI):
+        return False
+    return not any(kelime in ad for kelime in _KONUSMA_KELIMELERI)
+
+
 @st.cache_data(ttl=86400)
-def _wikimedia_ses_url_getir(tur_adi: str, _surum: int = 2) -> str | None:
-    """Wikimedia Commons API üzerinden tür için ses dosyası URL'si arar."""
+def _wikimedia_ses_url_getir(tur_adi: str, _surum: int = 3) -> str | None:
+    """Wikimedia Commons API üzerinden tür için gerçek hayvan sesi URL'si arar."""
     if not tur_adi or not tur_adi.strip():
         return None
 
@@ -295,7 +320,7 @@ def _wikimedia_ses_url_getir(tur_adi: str, _surum: int = 2) -> str | None:
         "generator": "search",
         "gsrnamespace": 6,
         "gsrsearch": f"{tur_adi.strip()} filetype:audio",
-        "gsrlimit": 5,
+        "gsrlimit": 15,
         "prop": "imageinfo",
         "iiprop": "url|mime",
         "format": "json",
@@ -322,14 +347,28 @@ def _wikimedia_ses_url_getir(tur_adi: str, _surum: int = 2) -> str | None:
         sirali_sayfalar = sorted(
             sayfalar.values(), key=lambda x: x.get("index", 0)
         )
+        aday_urller: list[tuple[bool, str]] = []
         for sayfa in sirali_sayfalar:
+            baslik = str(sayfa.get("title") or "")
+            if not _ses_dosyasi_uygun_mu(baslik):
+                continue
             bilgiler = sayfa.get("imageinfo") or []
             if not bilgiler:
                 continue
             mime = str(bilgiler[0].get("mime") or "").lower()
             url = str(bilgiler[0].get("url") or "")
             if url and (mime.startswith("audio/") or mime == "application/ogg"):
+                ad_kucuk = baslik.casefold()
+                oncelikli = any(
+                    k in ad_kucuk for k in _HAYVAN_SESI_ANAHTAR_KELIMELERI
+                )
+                aday_urller.append((oncelikli, url))
+
+        for oncelikli, url in aday_urller:
+            if oncelikli:
                 return url
+        if aday_urller:
+            return aday_urller[0][1]
     except Exception:
         return None
     return None

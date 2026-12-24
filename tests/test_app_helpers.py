@@ -103,3 +103,44 @@ def test_wikimedia_ses_url_hata_durumunda_none_doner(monkeypatch):
     monkeypatch.setattr(requests, "get", _hata_firlat)
     app._wikimedia_ses_url_getir.clear()
     assert app._wikimedia_ses_url_getir("Panthera leo") is None
+
+
+def test_wikimedia_ses_filtreleme_ve_onceliklendirme(monkeypatch):
+    """Sesli makalelerin filtrelendiğini ve hayvan sesi anahtar kelimelerinin önceliklendiğini doğrular."""
+    import requests
+
+    class _SahteYanit:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "query": {
+                    "pages": {
+                        "1": {
+                            "index": 1,
+                            "title": "File:De Kaapse leeuw.ogg",
+                            "imageinfo": [{"mime": "application/ogg", "url": "https://ex/leeuw.ogg"}],
+                        },
+                        "2": {
+                            "index": 2,
+                            "title": "File:Fr-lion.ogg",
+                            "imageinfo": [{"mime": "application/ogg", "url": "https://ex/fr.ogg"}],
+                        },
+                        "3": {
+                            "index": 3,
+                            "title": "File:Panthera_leo_misc.ogg",
+                            "imageinfo": [{"mime": "application/ogg", "url": "https://ex/misc.ogg"}],
+                        },
+                        "4": {
+                            "index": 4,
+                            "title": "File:Lionroar.wav",
+                            "imageinfo": [{"mime": "audio/wav", "url": "https://ex/Lionroar.wav"}],
+                        },
+                    }
+                }
+            }
+
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: _SahteYanit())
+    app._wikimedia_ses_url_getir.clear()
+    assert app._wikimedia_ses_url_getir("Panthera leo") == "https://ex/Lionroar.wav"
