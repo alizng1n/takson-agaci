@@ -53,13 +53,15 @@ _OZEL_CSS = """
     font-weight: 500;
 }
 .taksonomi-yol-karti {
-    background-color: #F8FAFC;
-    border: 1px solid #D9E2EC;
-    border-radius: 8px;
-    padding: 0.85rem 1rem;
-    color: #1F2933;
+    background-color: #EEF5FF;
+    border: 1px solid #DBEAFE;
+    border-left: 4px solid #2563EB;
+    border-radius: 10px;
+    padding: 0.9rem 1.05rem;
+    color: #1E3A8A;
     font-size: 0.95rem;
-    line-height: 1.55;
+    font-weight: 500;
+    line-height: 1.6;
     white-space: normal;
     word-wrap: break-word;
 }
@@ -110,8 +112,8 @@ def _ortak_ata_sekmesi(df: pd.DataFrame, agac: dict[str, Any]) -> None:
     with m2:
         st.metric("Taksonomik Adım Mesafesi", sonuc["mesafe"])
 
-    yol1_metin = html.escape(" -> ".join(takim_etiketi(ad) for ad in sonuc["yol1"]))
-    yol2_metin = html.escape(" -> ".join(takim_etiketi(ad) for ad in sonuc["yol2"]))
+    yol1_metin = html.escape(" → ".join(takim_etiketi(ad) for ad in sonuc["yol1"]))
+    yol2_metin = html.escape(" → ".join(takim_etiketi(ad) for ad in sonuc["yol2"]))
 
     y1, y2 = st.columns(2)
     with y1:
@@ -676,6 +678,17 @@ def main() -> None:
         )
 
     df, agac = _verileri_yukle()
+
+    with st.sidebar:
+        st.subheader("Proje Hakkında")
+        st.info(
+            "**Veri Kaynağı:** PanTHERIA memeli veri seti "
+            "(görsel ve ses için Wikipedia & Wikimedia Commons)\n\n"
+            "**Kullanılan Yöntemler:** Random Forest, KNN, "
+            "Ward Hiyerarşik Kümeleme (Dendrogram)\n\n"
+            "**Ortak Ata Mantığı:** Ağaç üzerinde özyinelemeli yol çıkarma ile "
+            "en yakın ortak ata ve taksonomik adım mesafesi hesabı"
+        )
 
     sekme1, sekme2, sekme3, sekme4 = st.tabs(
         ["Ortak Ata", "Tür Kataloğu", "Dendrogram", "Modeller"]
