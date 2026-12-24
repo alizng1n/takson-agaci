@@ -1,6 +1,10 @@
 """Memeli Taksonomi ve Veri Analizi Streamlit web arayüzü."""
 
 import html
+import json
+import urllib.parse
+import urllib.request
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -180,6 +184,8 @@ _PANTHERIA_ETIKETLER: dict[str, str] = {
     "30-2_PET_Mean_mm": "Ortalama Potansiyel Evapotranspirasyon (mm)",
 }
 
+_SES_DIZINI = Path(__file__).resolve().parent / "assets" / "sounds"
+
 _ONE_CIKAN_OZELLIKLER: list[tuple[str, str, str]] = [
     ("5-1_AdultBodyMass_g", "Vücut Kütlesi", "{:,.1f} g"),
     ("9-1_GestationLen_d", "Gebelik Süresi", "{:,.1f} gün"),
@@ -193,6 +199,54 @@ _ONE_CIKAN_OZELLIKLER: list[tuple[str, str, str]] = [
     ("MSW05_Family", "Aile", "{}"),
     ("MSW05_Genus", "Cins", "{}"),
 ]
+
+
+@st.cache_data(ttl=86400)
+def _wikipedia_ozeti_getir(tur_adi: str) -> dict[str, str] | None:
+    """Wikipedia REST API'den türün görsel URL'sini ve kısa özetini çeker."""
+    if not tur_adi or not tur_adi.strip():
+        return None
+    baslik = urllib.parse.quote(tur_adi.strip().replace(" ", "_"))
+    url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{baslik}"
+    istek = urllib.request.Request(
+        url, headers={"User-Agent": "TaksonomikAgac/1.0 (educational)"}
+    )
+    try:
+        with urllib.request.urlopen(istek, timeout=4) as yanit:
+            veri = json.loads(yanit.read().decode("utf-8"))
+    except Exception:
+        return None
+
+    gorsel_url = str(veri.get("thumbnail", {}).get("source") or "")
+    ozet = str(veri.get("extract") or "")
+    if not gorsel_url and not ozet:
+        return None
+    return {"gorsel_url": gorsel_url, "ozet": ozet}
+
+
+def _tur_ses_dosyasi_bul(tur_adi: str) -> Path | None:
+    """assets/sounds altında seçilen türe ait .mp3 veya .ogg ses dosyası arar."""
+    if not _SES_DIZINI.exists() or not tur_adi:
+        return None
+    temiz = tur_adi.strip()
+    adaylar = [temiz, temiz.replace(" ", "_"), temiz.lower().replace(" ", "_")]
+    for aday in adaylar:
+        for uzanti in (".mp3", ".ogg"):
+            dosya = _SES_DIZINI / f"{aday}{uzanti}"
+            if dosya.exists():
+                return dosya
+    return None
+
+
+def _kart_deger_formatla(anahtar: str, deger: Any, bicim: str) -> str:
+    """Bilgi kartı değerini uygun birim (kg/g, yıl/ay) ile biçimlendirir."""
+    if not isinstance(deger, (int, float)):
+        return str(deger)
+    if anahtar == "5-1_AdultBodyMass_g" and deger >= 1000:
+        return f"{deger / 1000:,.1f} kg"
+    if anahtar == "17-1_MaxLongevity_m" and deger >= 12:
+        return f"{deger / 12:,.1f} yıl"
+    return bicim.format(deger)
 
 
 def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
@@ -220,12 +274,30 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
         st.warning("Tür bilgisi bulunamadı.")
         return
 
+    wiki = _wikipedia_ozeti_getir(secilen_tur)
+    ses_yolu = _tur_ses_dosyasi_bul(secilen_tur)
+
+    if wiki is not None or ses_yolu is not None:
+        if wiki and wiki["gorsel_url"]:
+            gorsel_kol, ozet_kol = st.columns([1, 2.5])
+            with gorsel_kol:
+                st.image(wiki["gorsel_url"], caption=secilen_tur, use_column_width=True)
+            with ozet_kol:
+                if wiki["ozet"]:
+                    st.write(wiki["ozet"])
+                if ses_yolu is not None:
+                    st.audio(str(ses_yolu))
+        else:
+            if wiki and wiki["ozet"]:
+                st.write(wiki["ozet"])
+            if ses_yolu is not None:
+                st.audio(str(ses_yolu))
+
     kartlar: list[tuple[str, str, str]] = []
     gosterilen_anahtarlar: set[str] = set()
     for anahtar, baslik, bicim in _ONE_CIKAN_OZELLIKLER:
         if anahtar in bilgi:
-            deger = bilgi[anahtar]
-            metin = bicim.format(deger) if isinstance(deger, (int, float)) else str(deger)
+            metin = _kart_deger_formatla(anahtar, bilgi[anahtar], bicim)
             kartlar.append((anahtar, baslik, metin))
             gosterilen_anahtarlar.add(anahtar)
         if len(kartlar) == 6:
