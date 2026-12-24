@@ -21,7 +21,17 @@ from sklearn.preprocessing import StandardScaler
 
 from src.veri import ozellik_sutunlari, pantheria_ozellik_sutunlari
 
-MODELS_DIZINI = Path(__file__).resolve().parent.parent / "models"
+PROJE_KOK = Path(__file__).resolve().parent.parent
+MODELS_DIZINI = PROJE_KOK / "models"
+
+
+def goreli_yol_metni(yol: str | Path) -> str:
+    """Verilen yolu mümkünse proje köküne göreli POSIX metnine çevirir."""
+    hedef = Path(yol).resolve()
+    try:
+        return hedef.relative_to(PROJE_KOK).as_posix()
+    except ValueError:
+        return Path(yol).as_posix()
 
 _TSiniflandirici = TypeVar("_TSiniflandirici", bound="_TabanSiniflandirici")
 

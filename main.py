@@ -6,7 +6,7 @@ import pandas as pd
 
 from src.agac import agaci_yazdir, ortak_ata_ve_mesafe
 from src.gorsel import dendrogram_ciz, karmasiklik_matrisi_ciz
-from src.model import MODELS_DIZINI, TurSiniflandirici
+from src.model import MODELS_DIZINI, TurSiniflandirici, goreli_yol_metni
 from src.utils import baslik_yazdir, evet_hayir_al, tam_sayi_al
 from src.veri import agac_yukle, csv_yukle, tur_bilgisi_getir
 
@@ -102,13 +102,13 @@ def _rf_model_getir_veya_egit(
     """Kayıtlı Random Forest modelini yükler; yoksa veya istenirse eğitip kaydeder."""
     if not yeniden_egit and TUR_RF_MODEL_YOLU.exists():
         model = TurSiniflandirici.yukle(TUR_RF_MODEL_YOLU)
-        print(f"Kayıtlı model diskten yüklendi: {TUR_RF_MODEL_YOLU}")
+        print(f"Kayıtlı model diskten yüklendi: {goreli_yol_metni(TUR_RF_MODEL_YOLU)}")
         return model
 
     model = TurSiniflandirici("rf")
     model.egit_ve_degerlendir(df)
     kaydedilen = model.kaydet(TUR_RF_MODEL_YOLU)
-    print(f"Model eğitildi ve diske kaydedildi: {kaydedilen}")
+    print(f"Model eğitildi ve diske kaydedildi: {goreli_yol_metni(kaydedilen)}")
     return model
 
 

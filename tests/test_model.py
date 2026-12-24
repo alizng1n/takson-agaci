@@ -10,7 +10,12 @@ if str(PROJE_KOK) not in sys.path:
     sys.path.insert(0, str(PROJE_KOK))
 
 import main as cli_main
-from src.model import PantheriaSiniflandirici, TurSiniflandirici
+from src.model import (
+    MODELS_DIZINI,
+    PantheriaSiniflandirici,
+    TurSiniflandirici,
+    goreli_yol_metni,
+)
 from src.veri import csv_yukle, ozellik_sutunlari, pantheria_yukle
 
 
@@ -93,3 +98,8 @@ def test_detayli_tahmin_et_ilk_uc_ve_onemli_ozellikler():
     assert sonuc["en_olasi_siniflar"][0][0] == sonuc["tahmin"]
     olasiliklar = [p for _, p in sonuc["en_olasi_siniflar"]]
     assert olasiliklar == sorted(olasiliklar, reverse=True)
+
+
+def test_goreli_yol_metni():
+    """Proje içi model yolunun göreli POSIX formatında döndüğünü doğrular."""
+    assert goreli_yol_metni(MODELS_DIZINI / "tur_rf.joblib") == "models/tur_rf.joblib"
