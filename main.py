@@ -135,11 +135,29 @@ def _yeni_canli_tahmin_isle(df: pd.DataFrame) -> None:
     )
 
     model = _rf_model_getir_veya_egit(df)
-    tahmin, olasilik = model.tahmin_et(ozellikler)
+    sonuc = model.detayli_tahmin_et(ozellikler, ilk_n=3)
 
-    print(f"\nTahmin Edilen Sınıf: {tahmin}")
-    if olasilik is not None:
-        print(f"Tahmin Olasılığı   : {olasilik:.2%}")
+    print(f"\nTahmin Edilen Sınıf: {sonuc['tahmin']}")
+    if sonuc["olasilik"] is not None:
+        print(f"Tahmin Olasılığı   : {sonuc['olasilik']:.2%}")
+        if sonuc["olasilik"] < 0.60:
+            print(
+                "Düşük güven: Girdiğiniz özellikler çelişkili veya "
+                "veri setinde nadir bir kombinasyon olabilir."
+            )
+
+    if sonuc["en_olasi_siniflar"]:
+        print("\nEn Olası İlk 3 Sınıf:")
+        for sinif_adi, olasilik in sonuc["en_olasi_siniflar"]:
+            dolu = round(olasilik * 20)
+            cubuk = "█" * dolu + "░" * (20 - dolu)
+            print(f"  {sinif_adi:<16} {olasilik:>6.2%}  {cubuk}")
+
+    if sonuc["onemli_ozellikler"]:
+        print("\nKararda En Etkili İlk 3 Özellik:")
+        for ozellik_adi, onem in sonuc["onemli_ozellikler"]:
+            deger = ozellikler.get(ozellik_adi, "-")
+            print(f"  {ozellik_adi:<18} (önem: {onem:.2%}, girilen: {deger})")
 
 
 def _modeli_yeniden_egit_isle(df: pd.DataFrame) -> None:

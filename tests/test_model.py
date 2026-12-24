@@ -77,3 +77,19 @@ def test_main_kayitli_modeli_yeniden_egitmeden_yukler(tmp_path, monkeypatch):
     monkeypatch.setattr(TurSiniflandirici, "egit_ve_degerlendir", _egit_cagrilmamali)
     ikinci_model = cli_main._rf_model_getir_veya_egit(df)
     assert ikinci_model.egitildi is True
+
+
+def test_detayli_tahmin_et_ilk_uc_ve_onemli_ozellikler():
+    """detayli_tahmin_et metodunun ilk 3 sınıf ve en etkili 3 özelliği döndürdüğünü doğrular."""
+    df = csv_yukle()
+    model = TurSiniflandirici("rf")
+    model.egit_ve_degerlendir(df)
+
+    ornek = {sutun: int(df.iloc[0][sutun]) for sutun in ozellik_sutunlari(df)}
+    sonuc = model.detayli_tahmin_et(ornek, ilk_n=3)
+
+    assert len(sonuc["en_olasi_siniflar"]) == 3
+    assert len(sonuc["onemli_ozellikler"]) == 3
+    assert sonuc["en_olasi_siniflar"][0][0] == sonuc["tahmin"]
+    olasiliklar = [p for _, p in sonuc["en_olasi_siniflar"]]
+    assert olasiliklar == sorted(olasiliklar, reverse=True)

@@ -71,6 +71,63 @@ class _TabanSiniflandirici:
 
         return tahmin, olasilik
 
+    def detayli_tahmin_et(
+        self, ozellik_sozlugu: dict[str, int | float], ilk_n: int = 3
+    ) -> dict[str, Any]:
+        """Sınıf tahmini, en olası ilk N sınıf ve etkili özellikleri döndürür.
+
+        Args:
+            ozellik_sozlugu: Modelin beklediği özellik adları ve sayısal değerleri.
+            ilk_n: Döndürülecek en olası sınıf ve en etkili özellik sayısı.
+
+        Returns:
+            tahmin, olasilik, en_olasi_siniflar ve onemli_ozellikler anahtarlarını
+            içeren sözlük.
+
+        Raises:
+            RuntimeError: Model henüz eğitilmeden tahmin yapılmak istenirse.
+        """
+        if not self.egitildi:
+            raise RuntimeError(
+                "Model henüz eğitilmedi. Önce egit_ve_degerlendir() çağrılmalıdır."
+            )
+
+        girdi_df = pd.DataFrame([ozellik_sozlugu])[self.ozellikler]
+        tahmin = str(self.model.predict(girdi_df)[0])
+
+        olasilik: float | None = None
+        en_olasi_siniflar: list[tuple[str, float]] = []
+        if hasattr(self.model, "predict_proba"):
+            olasiliklar = self.model.predict_proba(girdi_df)[0]
+            olasilik = float(olasiliklar.max())
+            sinif_etiketleri = getattr(self.model, "classes_", self.siniflar)
+            sirali = sorted(
+                zip(sinif_etiketleri, olasiliklar),
+                key=lambda x: float(x[1]),
+                reverse=True,
+            )
+            en_olasi_siniflar = [
+                (str(s), float(p)) for s, p in sirali[:ilk_n]
+            ]
+
+        onemli_ozellikler: list[tuple[str, float]] = []
+        if hasattr(self.model, "feature_importances_"):
+            sirali_onem = sorted(
+                zip(self.ozellikler, self.model.feature_importances_),
+                key=lambda x: float(x[1]),
+                reverse=True,
+            )
+            onemli_ozellikler = [
+                (str(ad), float(skor)) for ad, skor in sirali_onem[:ilk_n]
+            ]
+
+        return {
+            "tahmin": tahmin,
+            "olasilik": olasilik,
+            "en_olasi_siniflar": en_olasi_siniflar,
+            "onemli_ozellikler": onemli_ozellikler,
+        }
+
     def kaydet(self, yol: str | Path) -> Path:
         """Eğitilmiş modeli ve meta verilerini joblib ile diske kaydeder.
 
