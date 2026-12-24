@@ -8,6 +8,7 @@ import urllib.request
 from typing import Any
 
 import pandas as pd
+import requests
 import streamlit as st
 
 from src.agac import ortak_ata_ve_mesafe
@@ -283,52 +284,52 @@ def _wikipedia_ozeti_getir(tur_adi: str, _surum: int = 2) -> dict[str, str] | No
 
 
 @st.cache_data(ttl=86400)
-def _wikimedia_ses_url_getir(tur_adi: str) -> str | None:
+def _wikimedia_ses_url_getir(tur_adi: str, _surum: int = 2) -> str | None:
     """Wikimedia Commons API üzerinden tür için ses dosyası URL'si arar."""
     if not tur_adi or not tur_adi.strip():
         return None
-    sorgu = urllib.parse.quote(f"filetype:audio {tur_adi.strip()}")
-    arama_url = (
-        "https://commons.wikimedia.org/w/api.php"
-        f"?action=query&list=search&srnamespace=6&srsearch={sorgu}"
-        "&srlimit=5&format=json"
-    )
-    istek = urllib.request.Request(
-        arama_url, headers={"User-Agent": "TaksonomikAgac/1.0 (educational)"}
-    )
+
+    api_url = "https://commons.wikimedia.org/w/api.php"
+    parametreler = {
+        "action": "query",
+        "generator": "search",
+        "gsrnamespace": 6,
+        "gsrsearch": f"{tur_adi.strip()} filetype:audio",
+        "gsrlimit": 5,
+        "prop": "imageinfo",
+        "iiprop": "url|mime",
+        "format": "json",
+    }
+    basliklar = {"User-Agent": "TaksonomikAgac/1.0 (egitim projesi)"}
+
     try:
         veri: dict[str, Any] = {}
-        for deneme in range(2):
-            with urllib.request.urlopen(istek, timeout=5) as yanit:
-                veri = json.loads(yanit.read().decode("utf-8"))
+        for deneme in range(3):
+            yanit = requests.get(
+                api_url, params=parametreler, headers=basliklar, timeout=8
+            )
+            yanit.raise_for_status()
+            veri = yanit.json()
             if "error" not in veri:
                 break
-            if deneme == 0:
-                time.sleep(0.8)
-        sonuclar = veri.get("query", {}).get("search", [])
-        if not sonuclar:
+            if deneme < 2:
+                time.sleep(0.8 * (deneme + 1))
+
+        sayfalar = veri.get("query", {}).get("pages", {})
+        if not sayfalar:
             return None
 
-        telaffuz_onekleri = ("file:en-", "file:fr-", "file:de ", "file:uk-", "file:ru-", "file:es-")
-        tercihli = [
-            s for s in sonuclar if not str(s.get("title", "")).casefold().startswith(telaffuz_onekleri)
-        ]
-        secilen = (tercihli or sonuclar)[0]
-        sayfa_id = secilen["pageid"]
-
-        detay_url = (
-            "https://commons.wikimedia.org/w/api.php"
-            f"?action=query&pageids={sayfa_id}&prop=imageinfo&iiprop=url&format=json"
+        sirali_sayfalar = sorted(
+            sayfalar.values(), key=lambda x: x.get("index", 0)
         )
-        detay_istek = urllib.request.Request(
-            detay_url, headers={"User-Agent": "TaksonomikAgac/1.0 (educational)"}
-        )
-        with urllib.request.urlopen(detay_istek, timeout=5) as detay_yanit:
-            detay_veri = json.loads(detay_yanit.read().decode("utf-8"))
-        sayfa = detay_veri.get("query", {}).get("pages", {}).get(str(sayfa_id), {})
-        bilgiler = sayfa.get("imageinfo") or []
-        if bilgiler and bilgiler[0].get("url"):
-            return str(bilgiler[0]["url"])
+        for sayfa in sirali_sayfalar:
+            bilgiler = sayfa.get("imageinfo") or []
+            if not bilgiler:
+                continue
+            mime = str(bilgiler[0].get("mime") or "").lower()
+            url = str(bilgiler[0].get("url") or "")
+            if url and (mime.startswith("audio/") or mime == "application/ogg"):
+                return url
     except Exception:
         return None
     return None

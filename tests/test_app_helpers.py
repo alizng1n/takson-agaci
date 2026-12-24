@@ -95,9 +95,11 @@ def test_karsilastirma_tablosu_olustur():
 
 def test_wikimedia_ses_url_hata_durumunda_none_doner(monkeypatch):
     """Wikimedia API hatasında _wikimedia_ses_url_getir fonksiyonunun None döndürdüğünü doğrular."""
+    import requests
+
     def _hata_firlat(*args, **kwargs):
         raise OSError("Bağlantı yok")
 
-    monkeypatch.setattr(urllib.request, "urlopen", _hata_firlat)
+    monkeypatch.setattr(requests, "get", _hata_firlat)
     app._wikimedia_ses_url_getir.clear()
     assert app._wikimedia_ses_url_getir("Panthera leo") is None
