@@ -122,6 +122,79 @@ def _ortak_ata_sekmesi(df: pd.DataFrame, agac: dict[str, Any]) -> None:
         )
 
 
+_PANTHERIA_ETIKETLER: dict[str, str] = {
+    "MSW05_Order": "Takım",
+    "MSW05_Family": "Aile",
+    "MSW05_Genus": "Cins",
+    "MSW05_Species": "Tür Epiteti",
+    "MSW05_Binomial": "Bilimsel Ad",
+    "1-1_ActivityCycle": "Aktivite Döngüsü",
+    "5-1_AdultBodyMass_g": "Yetişkin Vücut Kütlesi (g)",
+    "8-1_AdultForearmLen_mm": "Yetişkin Ön Kol Uzunluğu (mm)",
+    "13-1_AdultHeadBodyLen_mm": "Yetişkin Baş-Gövde Uzunluğu (mm)",
+    "2-1_AgeatEyeOpening_d": "Göz Açılma Yaşı (gün)",
+    "3-1_AgeatFirstBirth_d": "İlk Doğum Yaşı (gün)",
+    "18-1_BasalMetRate_mLO2hr": "Bazal Metabolizma Hızı (mL O2/saat)",
+    "5-2_BasalMetRateMass_g": "Bazal Metabolizma Vücut Kütlesi (g)",
+    "6-1_DietBreadth": "Beslenme Çeşitliliği",
+    "7-1_DispersalAge_d": "Dağılma Yaşı (gün)",
+    "9-1_GestationLen_d": "Gebelik Süresi (gün)",
+    "12-1_HabitatBreadth": "Habitat Çeşitliliği",
+    "22-1_HomeRange_km2": "Yaşam Alanı (km²)",
+    "22-2_HomeRange_Indiv_km2": "Bireysel Yaşam Alanı (km²)",
+    "14-1_InterbirthInterval_d": "Doğumlar Arası Süre (gün)",
+    "15-1_LitterSize": "Batın Büyüklüğü (Yavru Sayısı)",
+    "16-1_LittersPerYear": "Yıllık Doğum Sayısı",
+    "17-1_MaxLongevity_m": "Maksimum Yaşam Süresi (ay)",
+    "5-3_NeonateBodyMass_g": "Yenidoğan Vücut Kütlesi (g)",
+    "13-2_NeonateHeadBodyLen_mm": "Yenidoğan Baş-Gövde Uzunluğu (mm)",
+    "21-1_PopulationDensity_n/km2": "Popülasyon Yoğunluğu (birey/km²)",
+    "10-1_PopulationGrpSize": "Popülasyon Grup Büyüklüğü",
+    "23-1_SexualMaturityAge_d": "Cinsel Olgunluk Yaşı (gün)",
+    "10-2_SocialGrpSize": "Sosyal Grup Büyüklüğü",
+    "24-1_TeatNumber": "Meme Sayısı",
+    "12-2_Terrestriality": "Karasallık Düzeyi",
+    "6-2_TrophicLevel": "Trofik Düzey",
+    "25-1_WeaningAge_d": "Sütten Kesme Yaşı (gün)",
+    "5-4_WeaningBodyMass_g": "Sütten Kesme Vücut Kütlesi (g)",
+    "13-3_WeaningHeadBodyLen_mm": "Sütten Kesme Baş-Gövde Uzunluğu (mm)",
+    "References": "Kaynakça",
+    "5-5_AdultBodyMass_g_EXT": "Yetişkin Vücut Kütlesi - Ek (g)",
+    "16-2_LittersPerYear_EXT": "Yıllık Doğum Sayısı - Ek",
+    "5-6_NeonateBodyMass_g_EXT": "Yenidoğan Vücut Kütlesi - Ek (g)",
+    "5-7_WeaningBodyMass_g_EXT": "Sütten Kesme Vücut Kütlesi - Ek (g)",
+    "26-1_GR_Area_km2": "Coğrafi Yayılış Alanı (km²)",
+    "26-2_GR_MaxLat_dd": "Maksimum Enlem (°)",
+    "26-3_GR_MinLat_dd": "Minimum Enlem (°)",
+    "26-4_GR_MidRangeLat_dd": "Orta Enlem (°)",
+    "26-5_GR_MaxLong_dd": "Maksimum Boylam (°)",
+    "26-6_GR_MinLong_dd": "Minimum Boylam (°)",
+    "26-7_GR_MidRangeLong_dd": "Orta Boylam (°)",
+    "27-1_HuPopDen_Min_n/km2": "Min. İnsan Nüfus Yoğunluğu (kişi/km²)",
+    "27-2_HuPopDen_Mean_n/km2": "Ort. İnsan Nüfus Yoğunluğu (kişi/km²)",
+    "27-3_HuPopDen_5p_n/km2": "%5 İnsan Nüfus Yoğunluğu (kişi/km²)",
+    "27-4_HuPopDen_Change": "İnsan Nüfus Yoğunluğu Değişimi",
+    "28-1_Precip_Mean_mm": "Ortalama Yağış (mm)",
+    "28-2_Temp_Mean_01degC": "Ortalama Sıcaklık (0.1 °C)",
+    "30-1_AET_Mean_mm": "Ortalama Gerçek Evapotranspirasyon (mm)",
+    "30-2_PET_Mean_mm": "Ortalama Potansiyel Evapotranspirasyon (mm)",
+}
+
+_ONE_CIKAN_OZELLIKLER: list[tuple[str, str, str]] = [
+    ("5-1_AdultBodyMass_g", "Vücut Kütlesi", "{:,.1f} g"),
+    ("9-1_GestationLen_d", "Gebelik Süresi", "{:,.1f} gün"),
+    ("17-1_MaxLongevity_m", "Maks. Yaşam Süresi", "{:,.1f} ay"),
+    ("15-1_LitterSize", "Batın Büyüklüğü", "{:,.2f} yavru"),
+    ("26-4_GR_MidRangeLat_dd", "Orta Enlem", "{:.2f}°"),
+    ("26-7_GR_MidRangeLong_dd", "Orta Boylam", "{:.2f}°"),
+    ("27-2_HuPopDen_Mean_n/km2", "Ort. İnsan Nüfus Yoğ.", "{:,.2f} /km²"),
+    ("26-1_GR_Area_km2", "Yayılış Alanı", "{:,.0f} km²"),
+    ("28-1_Precip_Mean_mm", "Ortalama Yağış", "{:,.1f} mm"),
+    ("MSW05_Family", "Aile", "{}"),
+    ("MSW05_Genus", "Cins", "{}"),
+]
+
+
 def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
     """Takım filtresiyle türlerin biyolojik ve ekolojik özelliklerini listeler."""
     st.caption(
@@ -132,7 +205,7 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        secilen_takim = st.selectbox("Takım Filtresi (MSW05_Order)", takimlar)
+        secilen_takim = st.selectbox("Takım Filtresi", takimlar)
     takim_turleri = sorted(
         df[df["MSW05_Order"] == secilen_takim]["MSW05_Binomial"]
         .astype(str)
@@ -140,17 +213,43 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
         .tolist()
     )
     with kol2:
-        secilen_tur = st.selectbox("Tür Seçiniz (MSW05_Binomial)", takim_turleri)
+        secilen_tur = st.selectbox("Tür Seçiniz", takim_turleri)
 
     bilgi = pantheria_tur_bilgisi(df, secilen_tur)
     if bilgi is None:
         st.warning("Tür bilgisi bulunamadı.")
         return
 
-    tablo_df = pd.DataFrame(
-        [{"Özellik": anahtar, "Değer": str(deger)} for anahtar, deger in bilgi.items()]
-    )
-    st.dataframe(tablo_df, use_container_width=True, hide_index=True)
+    kartlar: list[tuple[str, str, str]] = []
+    gosterilen_anahtarlar: set[str] = set()
+    for anahtar, baslik, bicim in _ONE_CIKAN_OZELLIKLER:
+        if anahtar in bilgi:
+            deger = bilgi[anahtar]
+            metin = bicim.format(deger) if isinstance(deger, (int, float)) else str(deger)
+            kartlar.append((anahtar, baslik, metin))
+            gosterilen_anahtarlar.add(anahtar)
+        if len(kartlar) == 6:
+            break
+
+    if kartlar:
+        for i in range(0, len(kartlar), 3):
+            satir = kartlar[i : i + 3]
+            sutunlar = st.columns(len(satir))
+            for sutun, (_, baslik, metin) in zip(sutunlar, satir):
+                sutun.metric(baslik, metin)
+
+    kalan_ozellikler = [
+        {
+            "Özellik": _PANTHERIA_ETIKETLER.get(anahtar, anahtar),
+            "Değer": str(deger),
+        }
+        for anahtar, deger in bilgi.items()
+        if anahtar not in gosterilen_anahtarlar
+    ]
+    if kalan_ozellikler:
+        with st.expander("Tüm Teknik Özellikler", expanded=False):
+            tablo_df = pd.DataFrame(kalan_ozellikler)
+            st.dataframe(tablo_df, use_container_width=True, hide_index=True)
 
 
 def _dendrogram_sekmesi(df: pd.DataFrame) -> None:
