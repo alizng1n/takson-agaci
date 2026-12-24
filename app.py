@@ -309,18 +309,22 @@ def _kart_deger_formatla(anahtar: str, deger: Any, bicim: str) -> str:
     return bicim.format(deger)
 
 
-def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
-    """Takım filtresiyle türlerin biyolojik ve ekolojik özelliklerini listeler."""
-    st.caption(
-        "Takım filtresiyle bir memeli türü seçip PanTHERIA veri setindeki "
-        "dolu biyolojik ve ekolojik özelliklerini inceleyebilirsiniz."
-    )
-    takimlar = sorted(df["MSW05_Order"].astype(str).unique().tolist())
-
+def _tur_detay_paneli(
+    df: pd.DataFrame,
+    takimlar: list[str],
+    key_onek: str,
+    kart_sutun_sayisi: int = 3,
+    varsayilan_takim_indeks: int = 0,
+) -> tuple[str | None, dict[str, Any] | None]:
+    """Bir tür için seçici, görsel, özet, ses, bilgi kartları ve teknik tabloyu çizer."""
     kol1, kol2 = st.columns(2)
     with kol1:
         secilen_takim = st.selectbox(
-            "Takım Filtresi", takimlar, format_func=takim_etiketi
+            "Takım Filtresi",
+            takimlar,
+            index=min(varsayilan_takim_indeks, len(takimlar) - 1),
+            format_func=takim_etiketi,
+            key=f"{key_onek}_takim",
         )
     takim_turleri = sorted(
         df[df["MSW05_Order"] == secilen_takim]["MSW05_Binomial"]
@@ -329,12 +333,14 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
         .tolist()
     )
     with kol2:
-        secilen_tur = st.selectbox("Tür Seçiniz", takim_turleri)
+        secilen_tur = st.selectbox(
+            "Tür Seçiniz", takim_turleri, key=f"{key_onek}_tur"
+        )
 
     bilgi = pantheria_tur_bilgisi(df, secilen_tur)
     if bilgi is None:
         st.warning("Tür bilgisi bulunamadı.")
-        return
+        return None, None
 
     wiki = _wikipedia_ozeti_getir(secilen_tur)
     ses_yolu = _tur_ses_dosyasi_bul(secilen_tur)
@@ -366,8 +372,8 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
             break
 
     if kartlar:
-        for i in range(0, len(kartlar), 3):
-            satir = kartlar[i : i + 3]
+        for i in range(0, len(kartlar), kart_sutun_sayisi):
+            satir = kartlar[i : i + kart_sutun_sayisi]
             sutunlar = st.columns(len(satir))
             for sutun, (_, baslik, metin) in zip(sutunlar, satir):
                 sutun.metric(baslik, metin)
@@ -375,7 +381,11 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
     kalan_ozellikler = [
         {
             "Özellik": _PANTHERIA_ETIKETLER.get(anahtar, anahtar),
-            "Değer": takim_etiketi(str(deger)) if anahtar == "MSW05_Order" else str(deger),
+            "Değer": (
+                takim_etiketi(str(deger))
+                if anahtar == "MSW05_Order"
+                else str(deger)
+            ),
         }
         for anahtar, deger in bilgi.items()
         if anahtar not in gosterilen_anahtarlar
@@ -384,6 +394,69 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
         with st.expander("Tüm Teknik Özellikler", expanded=False):
             tablo_df = pd.DataFrame(kalan_ozellikler)
             st.dataframe(tablo_df, use_container_width=True, hide_index=True)
+
+    return secilen_tur, bilgi
+
+
+def _karsilastirma_tablosu_olustur(
+    tur1: str, bilgi1: dict[str, Any], tur2: str, bilgi2: dict[str, Any]
+) -> pd.DataFrame:
+    """İki türün ortak dolu öne çıkan sayısal özellikleri için karşılaştırma tablosu üretir."""
+    satirlar: list[dict[str, str]] = []
+    for anahtar, baslik, bicim in _ONE_CIKAN_OZELLIKLER:
+        if anahtar in bilgi1 and anahtar in bilgi2:
+            v1, v2 = bilgi1[anahtar], bilgi2[anahtar]
+            if isinstance(v1, (int, float)) and isinstance(v2, (int, float)):
+                satirlar.append(
+                    {
+                        "Özellik": baslik,
+                        tur1: _kart_deger_formatla(anahtar, v1, bicim),
+                        tur2: _kart_deger_formatla(anahtar, v2, bicim),
+                    }
+                )
+    return pd.DataFrame(satirlar)
+
+
+def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
+    """Takım filtresiyle türlerin biyolojik ve ekolojik özelliklerini listeler."""
+    st.caption(
+        "Takım filtresiyle bir memeli türü seçip PanTHERIA veri setindeki "
+        "dolu biyolojik ve ekolojik özelliklerini inceleyebilirsiniz."
+    )
+    takimlar = sorted(df["MSW05_Order"].astype(str).unique().tolist())
+    karsilastirma_modu = st.toggle(
+        "Karşılaştırma Modu (2 Tür Yan Yana)", value=False
+    )
+
+    if not karsilastirma_modu:
+        _tur_detay_paneli(df, takimlar, key_onek="tekli", kart_sutun_sayisi=3)
+        return
+
+    sol, sag = st.columns(2)
+    with sol:
+        st.subheader("1. Tür")
+        tur1, bilgi1 = _tur_detay_paneli(
+            df, takimlar, key_onek="kars1", kart_sutun_sayisi=2
+        )
+    with sag:
+        st.subheader("2. Tür")
+        varsayilan_2 = takimlar.index("Carnivora") if "Carnivora" in takimlar else 0
+        tur2, bilgi2 = _tur_detay_paneli(
+            df,
+            takimlar,
+            key_onek="kars2",
+            kart_sutun_sayisi=2,
+            varsayilan_takim_indeks=varsayilan_2,
+        )
+
+    if tur1 and bilgi1 and tur2 and bilgi2:
+        st.divider()
+        st.subheader("Öne Çıkan Sayısal Özellikler Karşılaştırması")
+        kars_df = _karsilastirma_tablosu_olustur(tur1, bilgi1, tur2, bilgi2)
+        if kars_df.empty:
+            st.info("İki tür için ortak dolu sayısal özellik bulunamadı.")
+        else:
+            st.dataframe(kars_df, use_container_width=True, hide_index=True)
 
 
 def _dendrogram_sekmesi(df: pd.DataFrame) -> None:

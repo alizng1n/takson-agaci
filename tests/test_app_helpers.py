@@ -70,3 +70,24 @@ def test_ingilizce_metni_cevir_mymemory_yedegi(monkeypatch):
     monkeypatch.setattr(deep_translator, "GoogleTranslator", _HataGoogle)
     monkeypatch.setattr(app, "_mymemory_cevir", lambda metin: "Türkçe yedek çeviri")
     assert app._ingilizce_metni_cevir("English text") == "Türkçe yedek çeviri"
+
+
+def test_karsilastirma_tablosu_olustur():
+    """İki türün ortak sayısal özelliklerinin birimlerle karşılaştırıldığını doğrular."""
+    b1 = {
+        "5-1_AdultBodyMass_g": 150000.0,
+        "9-1_GestationLen_d": 110.0,
+        "MSW05_Family": "Felidae",
+    }
+    b2 = {
+        "5-1_AdultBodyMass_g": 50000.0,
+        "9-1_GestationLen_d": 92.0,
+        "MSW05_Family": "Felidae",
+    }
+    kars_df = app._karsilastirma_tablosu_olustur("Panthera leo", b1, "Acinonyx jubatus", b2)
+    assert list(kars_df.columns) == ["Özellik", "Panthera leo", "Acinonyx jubatus"]
+    assert kars_df.iloc[0].to_dict() == {
+        "Özellik": "Vücut Kütlesi",
+        "Panthera leo": "150.0 kg",
+        "Acinonyx jubatus": "50.0 kg",
+    }
