@@ -24,7 +24,7 @@ from src.veri import (
 )
 
 st.set_page_config(
-    page_title="Memeli Taksonomi ve Veri Analizi",
+    page_title="Taksonomi ve Veri Analizi",
     layout="wide",
 )
 
@@ -661,7 +661,7 @@ def main() -> None:
     """Streamlit uygulamasının ana giriş noktası."""
     st.markdown(_OZEL_CSS, unsafe_allow_html=True)
 
-    st.title("Memeli Taksonomi ve Veri Analizi")
+    st.title("Taksonomi ve Veri Analizi")
     st.caption(
         "PanTHERIA memeli veri seti (5.416 tür) üzerinde ağaç analizi, "
         "özellik inceleme ve sınıflandırma"
