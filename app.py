@@ -395,6 +395,7 @@ def _tur_detay_paneli(
 
     if ses_url:
         st.audio(ses_url)
+        st.caption(f"Ses kaynağı: [{ses_url}]({ses_url})")
     else:
         st.caption("Wikimedia'da ses verisi bulunamadı.")
 
@@ -636,14 +637,6 @@ def main() -> None:
         )
 
     df, agac = _verileri_yukle()
-
-    with st.sidebar:
-        st.subheader("Kullanım Notu")
-        st.write(
-            "Sekmeler üzerinden taksonomik ağaç sorguları yapabilir, tür "
-            "özelliklerini inceleyebilir, dendrogram üretebilir ve "
-            "sınıflandırma modellerini test edebilirsiniz."
-        )
 
     sekme1, sekme2, sekme3, sekme4 = st.tabs(
         ["Ortak Ata", "Tür Kataloğu", "Dendrogram", "Modeller"]
