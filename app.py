@@ -424,9 +424,7 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
         "dolu biyolojik ve ekolojik özelliklerini inceleyebilirsiniz."
     )
     takimlar = sorted(df["MSW05_Order"].astype(str).unique().tolist())
-    karsilastirma_modu = st.toggle(
-        "Karşılaştırma Modu (2 Tür Yan Yana)", value=False
-    )
+    karsilastirma_modu = st.toggle("Karşılaştırma Modu", value=False)
 
     if not karsilastirma_modu:
         _tur_detay_paneli(df, takimlar, key_onek="tekli", kart_sutun_sayisi=3)
