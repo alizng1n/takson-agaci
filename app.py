@@ -201,24 +201,48 @@ _ONE_CIKAN_OZELLIKLER: list[tuple[str, str, str]] = [
 ]
 
 
-@st.cache_data(ttl=86400)
-def _wikipedia_ozeti_getir(tur_adi: str) -> dict[str, str] | None:
-    """Wikipedia REST API'den türün görsel URL'sini ve kısa özetini çeker."""
-    if not tur_adi or not tur_adi.strip():
-        return None
-    baslik = urllib.parse.quote(tur_adi.strip().replace(" ", "_"))
-    url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{baslik}"
+def _wikipedia_api_cek(dil: str, baslik: str) -> dict[str, Any] | None:
+    """Belirtilen Wikipedia dil sürümünden özet JSON verisini çeker."""
+    url = f"https://{dil}.wikipedia.org/api/rest_v1/page/summary/{baslik}"
     istek = urllib.request.Request(
         url, headers={"User-Agent": "TaksonomikAgac/1.0 (educational)"}
     )
     try:
         with urllib.request.urlopen(istek, timeout=4) as yanit:
-            veri = json.loads(yanit.read().decode("utf-8"))
+            return json.loads(yanit.read().decode("utf-8"))
     except Exception:
         return None
 
-    gorsel_url = str(veri.get("thumbnail", {}).get("source") or "")
-    ozet = str(veri.get("extract") or "")
+
+def _ingilizce_metni_cevir(metin: str) -> str:
+    """İngilizce özeti Türkçeye çevirir; hata durumunda orijinal metni döndürür."""
+    try:
+        from deep_translator import GoogleTranslator
+
+        ceviri = GoogleTranslator(source="en", target="tr").translate(metin)
+        return str(ceviri).strip() if ceviri else metin
+    except Exception:
+        return metin
+
+
+@st.cache_data(ttl=86400)
+def _wikipedia_ozeti_getir(tur_adi: str) -> dict[str, str] | None:
+    """İngilizce Wikipedia'dan görseli, Türkçe Wikipedia veya çeviriden özeti çeker."""
+    if not tur_adi or not tur_adi.strip():
+        return None
+    baslik = urllib.parse.quote(tur_adi.strip().replace(" ", "_"))
+
+    en_veri = _wikipedia_api_cek("en", baslik)
+    tr_veri = _wikipedia_api_cek("tr", baslik)
+
+    gorsel_url = str((en_veri or {}).get("thumbnail", {}).get("source") or "")
+    ozet = str((tr_veri or {}).get("extract") or "").strip()
+
+    if not ozet and en_veri:
+        en_ozet = str(en_veri.get("extract") or "").strip()
+        if en_ozet:
+            ozet = _ingilizce_metni_cevir(en_ozet)
+
     if not gorsel_url and not ozet:
         return None
     return {"gorsel_url": gorsel_url, "ozet": ozet}

@@ -27,3 +27,30 @@ def test_wikipedia_ozeti_hata_durumunda_none_doner(monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", _hata_firlat)
     app._wikipedia_ozeti_getir.clear()
     assert app._wikipedia_ozeti_getir("Panthera leo") is None
+
+
+def test_wikipedia_ozeti_tr_oncelikli_ve_ceviri_yedegi(monkeypatch):
+    """Görselin EN'den, özetin ise önce TR'den yoksa çeviriden geldiğini doğrular."""
+    def _sahte_api_tr_var(dil, baslik):
+        if dil == "en":
+            return {"thumbnail": {"source": "https://img/en.jpg"}, "extract": "English text"}
+        return {"extract": "Türkçe özet"}
+
+    monkeypatch.setattr(app, "_wikipedia_api_cek", _sahte_api_tr_var)
+    app._wikipedia_ozeti_getir.clear()
+    sonuc_tr = app._wikipedia_ozeti_getir("Panthera leo")
+    assert sonuc_tr == {"gorsel_url": "https://img/en.jpg", "ozet": "Türkçe özet"}
+
+    def _sahte_api_tr_yok(dil, baslik):
+        if dil == "en":
+            return {"thumbnail": {"source": "https://img/en.jpg"}, "extract": "English text"}
+        return None
+
+    monkeypatch.setattr(app, "_wikipedia_api_cek", _sahte_api_tr_yok)
+    monkeypatch.setattr(app, "_ingilizce_metni_cevir", lambda metin: f"Çeviri: {metin}")
+    app._wikipedia_ozeti_getir.clear()
+    sonuc_ceviri = app._wikipedia_ozeti_getir("Panthera leo")
+    assert sonuc_ceviri == {
+        "gorsel_url": "https://img/en.jpg",
+        "ozet": "Çeviri: English text",
+    }
