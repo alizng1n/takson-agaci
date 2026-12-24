@@ -13,6 +13,7 @@ from src.veri import (
     agac_yukle,
     csv_yukle,
     pantheria_agac_olustur,
+    pantheria_tur_bilgisi,
     pantheria_yukle,
     tur_bilgisi_getir,
 )
@@ -73,19 +74,39 @@ def _ortak_ata_isle(agac: dict[str, Any]) -> None:
     print(f"Adım Mesafe : {sonuc['mesafe']}")
 
 
-def _tur_incele_isle(df: pd.DataFrame) -> None:
-    """Kullanıcıdan tür adı alıp katalogdaki tüm özelliklerini yazdırır."""
-    tur_adi = input("Aranacak tür adı: ").strip()
+def _tur_incele_isle(
+    df: pd.DataFrame, pantheria_df: pd.DataFrame | None = None
+) -> None:
+    """Kullanıcıdan Türkçe veya bilimsel ad alıp katalog/PanTHERIA bilgilerini yazdırır."""
+    tur_adi = input(
+        "Aranacak tür veya bilimsel ad (örn. Aslan / Panthera leo): "
+    ).strip()
     bilgi = tur_bilgisi_getir(df, tur_adi)
 
-    if bilgi is None:
-        print(f"'{tur_adi}' adlı tür katalogda bulunamadı.")
+    if bilgi is not None:
+        print(f"\n--- {bilgi['tur_adi']} ({bilgi['bilimsel_ad']}) ---")
+        for anahtar, deger in bilgi.items():
+            if anahtar not in {"tur_adi", "bilimsel_ad"}:
+                print(f"  {anahtar:<18}: {deger}")
         return
 
-    print(f"\n--- {bilgi['tur_adi']} ({bilgi['bilimsel_ad']}) ---")
-    for anahtar, deger in bilgi.items():
-        if anahtar not in {"tur_adi", "bilimsel_ad"}:
-            print(f"  {anahtar:<18}: {deger}")
+    if pantheria_df is None:
+        pantheria_df = pantheria_yukle()
+
+    p_bilgi = pantheria_tur_bilgisi(pantheria_df, tur_adi)
+    if p_bilgi is None:
+        print(
+            f"'{tur_adi}' adlı tür katalogda ve PanTHERIA veri setinde bulunamadı."
+        )
+        return
+
+    print(f"\n--- {p_bilgi.get('MSW05_Binomial', tur_adi)} (PanTHERIA) ---")
+    print(f"  {'Takım':<28}: {p_bilgi.get('MSW05_Order', '-')}")
+    print(f"  {'Aile':<28}: {p_bilgi.get('MSW05_Family', '-')}")
+    print(f"  {'Cins':<28}: {p_bilgi.get('MSW05_Genus', '-')}")
+    for anahtar, deger in p_bilgi.items():
+        if not str(anahtar).startswith("MSW05_"):
+            print(f"  {anahtar:<28}: {deger}")
 
 
 def _modelleri_karsilastir_isle(df: pd.DataFrame) -> dict[str, Any]:

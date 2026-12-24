@@ -84,11 +84,11 @@ def ozellik_sutunlari(df: pd.DataFrame) -> list[str]:
 
 
 def tur_bilgisi_getir(df: pd.DataFrame, tur_adi: str) -> dict[str, Any] | None:
-    """Verilen tür adına göre büyük/küçük harf duyarsız arama yapar.
+    """Verilen Türkçe tür adı veya bilimsel ada göre büyük/küçük harf duyarsız arama yapar.
 
     Args:
         df: Tür verilerini içeren pandas DataFrame nesnesi.
-        tur_adi: Aranacak türün Türkçe adı.
+        tur_adi: Aranacak türün Türkçe adı veya Latince bilimsel adı.
 
     Returns:
         Eşleşen ilk türün bilgilerini içeren sözlük; bulunamazsa None.
@@ -98,6 +98,10 @@ def tur_bilgisi_getir(df: pd.DataFrame, tur_adi: str) -> dict[str, Any] | None:
 
     aranan = tur_adi.strip().casefold()
     maske = df["tur_adi"].astype(str).str.strip().str.casefold() == aranan
+    if "bilimsel_ad" in df.columns:
+        maske = maske | (
+            df["bilimsel_ad"].astype(str).str.strip().str.casefold() == aranan
+        )
     eslesenler = df[maske]
 
     if eslesenler.empty:
