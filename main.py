@@ -15,6 +15,7 @@ from src.veri import (
     pantheria_agac_olustur,
     pantheria_tur_bilgisi,
     pantheria_yukle,
+    takim_etiketi,
     tur_bilgisi_getir,
 )
 
@@ -66,11 +67,15 @@ def _ortak_ata_isle(agac: dict[str, Any]) -> None:
         print("Belirtilen türlerden biri veya her ikisi ağaçta bulunamadı.")
         return
 
+    yol1 = [takim_etiketi(ad) for ad in sonuc["yol1"]]
+    yol2 = [takim_etiketi(ad) for ad in sonuc["yol2"]]
+    ortak_ata = takim_etiketi(sonuc["ortak_ata"])
+
     print(f"\n1. Tür      : {sonuc['tur1']}")
-    print(f"   Yol      : {' -> '.join(sonuc['yol1'])}")
+    print(f"   Yol      : {' -> '.join(yol1)}")
     print(f"2. Tür      : {sonuc['tur2']}")
-    print(f"   Yol      : {' -> '.join(sonuc['yol2'])}")
-    print(f"Ortak Ata   : {sonuc['ortak_ata']}")
+    print(f"   Yol      : {' -> '.join(yol2)}")
+    print(f"Ortak Ata   : {ortak_ata}")
     print(f"Adım Mesafe : {sonuc['mesafe']}")
 
 
@@ -101,7 +106,11 @@ def _tur_incele_isle(
         return
 
     print(f"\n--- {p_bilgi.get('MSW05_Binomial', tur_adi)} (PanTHERIA) ---")
-    print(f"  {'Takım':<28}: {p_bilgi.get('MSW05_Order', '-')}")
+    takim_degeri = p_bilgi.get("MSW05_Order")
+    print(
+        f"  {'Takım':<28}: "
+        f"{takim_etiketi(str(takim_degeri)) if takim_degeri is not None else '-'}"
+    )
     print(f"  {'Aile':<28}: {p_bilgi.get('MSW05_Family', '-')}")
     print(f"  {'Cins':<28}: {p_bilgi.get('MSW05_Genus', '-')}")
     for anahtar, deger in p_bilgi.items():

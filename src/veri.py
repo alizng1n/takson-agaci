@@ -20,6 +20,47 @@ _PANTHERIA_TAKSONOMI = [
     "MSW05_Binomial",
 ]
 
+TAKIM_TR_SOZLUK: dict[str, str] = {
+    "Afrosoricida": "Tenrekler ve Altın Köstebekler",
+    "Artiodactyla": "Çift Toynaklılar",
+    "Carnivora": "Etçiller",
+    "Cetacea": "Balinalar ve Yunuslar",
+    "Chiroptera": "Yarasalar",
+    "Cingulata": "Armadillolar",
+    "Dasyuromorphia": "Etçil Keseliler",
+    "Dermoptera": "Uçan Makiler",
+    "Didelphimorphia": "Keseli Sıçanlar",
+    "Diprotodontia": "İki Ön Dişliler",
+    "Erinaceomorpha": "Kirpiler",
+    "Hyracoidea": "Hirakslar",
+    "Lagomorpha": "Tavşanımsılar",
+    "Macroscelidea": "Fil Sivri Fareleri",
+    "Microbiotheria": "Monito del Monte Keselileri",
+    "Monotremata": "Tek Delikliler",
+    "Notoryctemorphia": "Keseli Köstebekler",
+    "Paucituberculata": "Fındıkçı Keseliler",
+    "Peramelemorphia": "Keseli Porsuklar",
+    "Perissodactyla": "Tek Toynaklılar",
+    "Pholidota": "Pangolinler",
+    "Pilosa": "Tembel Hayvanlar ve Karıncayiyenler",
+    "Primates": "Primatlar",
+    "Proboscidea": "Hortumlular",
+    "Rodentia": "Kemirgenler",
+    "Scandentia": "Ağaç Sivri Fareleri",
+    "Sirenia": "Deniz İnekleri",
+    "Soricomorpha": "Sivri Fareler ve Köstebekler",
+    "Tubulidentata": "Boru Dişliler",
+}
+
+
+def takim_etiketi(takim_adi: str) -> str:
+    """Takım adını sözlükte varsa 'Takım (Türkçe)' biçiminde, yoksa olduğu gibi döndürür."""
+    temiz = str(takim_adi).strip()
+    turkce = TAKIM_TR_SOZLUK.get(temiz)
+    if turkce:
+        return f"{temiz} ({turkce})"
+    return temiz
+
 
 def agac_yukle(dosya_yolu: str | Path = AGAC_YOLU) -> dict[str, Any]:
     """Taksonomik ağaç JSON dosyasını UTF-8 kodlamasıyla okuyup sözlük döndürür.

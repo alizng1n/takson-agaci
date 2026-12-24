@@ -19,6 +19,7 @@ from src.veri import (
     pantheria_agac_olustur,
     pantheria_tur_bilgisi,
     pantheria_yukle,
+    takim_etiketi,
 )
 
 st.set_page_config(
@@ -104,12 +105,12 @@ def _ortak_ata_sekmesi(df: pd.DataFrame, agac: dict[str, Any]) -> None:
 
     m1, m2 = st.columns(2)
     with m1:
-        st.metric("En Yakın Ortak Ata", sonuc["ortak_ata"])
+        st.metric("En Yakın Ortak Ata", takim_etiketi(sonuc["ortak_ata"]))
     with m2:
         st.metric("Taksonomik Adım Mesafesi", sonuc["mesafe"])
 
-    yol1_metin = html.escape(" -> ".join(sonuc["yol1"]))
-    yol2_metin = html.escape(" -> ".join(sonuc["yol2"]))
+    yol1_metin = html.escape(" -> ".join(takim_etiketi(ad) for ad in sonuc["yol1"]))
+    yol2_metin = html.escape(" -> ".join(takim_etiketi(ad) for ad in sonuc["yol2"]))
 
     y1, y2 = st.columns(2)
     with y1:
@@ -318,7 +319,9 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        secilen_takim = st.selectbox("Takım Filtresi", takimlar)
+        secilen_takim = st.selectbox(
+            "Takım Filtresi", takimlar, format_func=takim_etiketi
+        )
     takim_turleri = sorted(
         df[df["MSW05_Order"] == secilen_takim]["MSW05_Binomial"]
         .astype(str)
@@ -372,7 +375,7 @@ def _tur_katalogu_sekmesi(df: pd.DataFrame) -> None:
     kalan_ozellikler = [
         {
             "Özellik": _PANTHERIA_ETIKETLER.get(anahtar, anahtar),
-            "Değer": str(deger),
+            "Değer": takim_etiketi(str(deger)) if anahtar == "MSW05_Order" else str(deger),
         }
         for anahtar, deger in bilgi.items()
         if anahtar not in gosterilen_anahtarlar
@@ -398,7 +401,12 @@ def _dendrogram_sekmesi(df: pd.DataFrame) -> None:
     kol1, kol2 = st.columns(2)
     with kol1:
         secilen_takim = st.selectbox(
-            "Takım Seçiniz", secenekler, index=varsayilan_indeks
+            "Takım Seçiniz",
+            secenekler,
+            index=varsayilan_indeks,
+            format_func=lambda x: (
+                x if x == "Tümü (Genel Örneklem)" else takim_etiketi(x)
+            ),
         )
     with kol2:
         maks_tur = st.slider(
@@ -465,8 +473,12 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
                 df, model_tipi, min_ornek
             )
             model_adi = "Random Forest" if model_tipi == "rf" else "KNN"
+            gorsel_sonuc = {
+                **sonuc,
+                "siniflar": [takim_etiketi(s) for s in sonuc["siniflar"]],
+            }
             matris_yolu = karmasiklik_matrisi_ciz(
-                sonuc,
+                gorsel_sonuc,
                 model_adi=f"PanTHERIA {model_adi}",
                 dosya_yolu="pantheria_karmasiklik_matrisi.png",
             )
