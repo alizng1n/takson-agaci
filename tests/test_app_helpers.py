@@ -91,3 +91,13 @@ def test_karsilastirma_tablosu_olustur():
         "Panthera leo": "150.0 kg",
         "Acinonyx jubatus": "50.0 kg",
     }
+
+
+def test_wikimedia_ses_url_hata_durumunda_none_doner(monkeypatch):
+    """Wikimedia API hatasında _wikimedia_ses_url_getir fonksiyonunun None döndürdüğünü doğrular."""
+    def _hata_firlat(*args, **kwargs):
+        raise OSError("Bağlantı yok")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _hata_firlat)
+    app._wikimedia_ses_url_getir.clear()
+    assert app._wikimedia_ses_url_getir("Panthera leo") is None

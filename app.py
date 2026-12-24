@@ -2,9 +2,9 @@
 
 import html
 import json
+import time
 import urllib.parse
 import urllib.request
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -185,8 +185,6 @@ _PANTHERIA_ETIKETLER: dict[str, str] = {
     "30-2_PET_Mean_mm": "Ortalama Potansiyel Evapotranspirasyon (mm)",
 }
 
-_SES_DIZINI = Path(__file__).resolve().parent / "assets" / "sounds"
-
 _ONE_CIKAN_OZELLIKLER: list[tuple[str, str, str]] = [
     ("5-1_AdultBodyMass_g", "Vücut Kütlesi", "{:,.1f} g"),
     ("9-1_GestationLen_d", "Gebelik Süresi", "{:,.1f} gün"),
@@ -284,17 +282,55 @@ def _wikipedia_ozeti_getir(tur_adi: str, _surum: int = 2) -> dict[str, str] | No
     return {"gorsel_url": gorsel_url, "ozet": ozet}
 
 
-def _tur_ses_dosyasi_bul(tur_adi: str) -> Path | None:
-    """assets/sounds altında seçilen türe ait .mp3 veya .ogg ses dosyası arar."""
-    if not _SES_DIZINI.exists() or not tur_adi:
+@st.cache_data(ttl=86400)
+def _wikimedia_ses_url_getir(tur_adi: str) -> str | None:
+    """Wikimedia Commons API üzerinden tür için ses dosyası URL'si arar."""
+    if not tur_adi or not tur_adi.strip():
         return None
-    temiz = tur_adi.strip()
-    adaylar = [temiz, temiz.replace(" ", "_"), temiz.lower().replace(" ", "_")]
-    for aday in adaylar:
-        for uzanti in (".mp3", ".ogg"):
-            dosya = _SES_DIZINI / f"{aday}{uzanti}"
-            if dosya.exists():
-                return dosya
+    sorgu = urllib.parse.quote(f"filetype:audio {tur_adi.strip()}")
+    arama_url = (
+        "https://commons.wikimedia.org/w/api.php"
+        f"?action=query&list=search&srnamespace=6&srsearch={sorgu}"
+        "&srlimit=5&format=json"
+    )
+    istek = urllib.request.Request(
+        arama_url, headers={"User-Agent": "TaksonomikAgac/1.0 (educational)"}
+    )
+    try:
+        veri: dict[str, Any] = {}
+        for deneme in range(2):
+            with urllib.request.urlopen(istek, timeout=5) as yanit:
+                veri = json.loads(yanit.read().decode("utf-8"))
+            if "error" not in veri:
+                break
+            if deneme == 0:
+                time.sleep(0.8)
+        sonuclar = veri.get("query", {}).get("search", [])
+        if not sonuclar:
+            return None
+
+        telaffuz_onekleri = ("file:en-", "file:fr-", "file:de ", "file:uk-", "file:ru-", "file:es-")
+        tercihli = [
+            s for s in sonuclar if not str(s.get("title", "")).casefold().startswith(telaffuz_onekleri)
+        ]
+        secilen = (tercihli or sonuclar)[0]
+        sayfa_id = secilen["pageid"]
+
+        detay_url = (
+            "https://commons.wikimedia.org/w/api.php"
+            f"?action=query&pageids={sayfa_id}&prop=imageinfo&iiprop=url&format=json"
+        )
+        detay_istek = urllib.request.Request(
+            detay_url, headers={"User-Agent": "TaksonomikAgac/1.0 (educational)"}
+        )
+        with urllib.request.urlopen(detay_istek, timeout=5) as detay_yanit:
+            detay_veri = json.loads(detay_yanit.read().decode("utf-8"))
+        sayfa = detay_veri.get("query", {}).get("pages", {}).get(str(sayfa_id), {})
+        bilgiler = sayfa.get("imageinfo") or []
+        if bilgiler and bilgiler[0].get("url"):
+            return str(bilgiler[0]["url"])
+    except Exception:
+        return None
     return None
 
 
@@ -343,23 +379,23 @@ def _tur_detay_paneli(
         return None, None
 
     wiki = _wikipedia_ozeti_getir(secilen_tur)
-    ses_yolu = _tur_ses_dosyasi_bul(secilen_tur)
+    ses_url = _wikimedia_ses_url_getir(secilen_tur)
 
-    if wiki is not None or ses_yolu is not None:
-        if wiki and wiki["gorsel_url"]:
+    if wiki is not None:
+        if wiki["gorsel_url"]:
             gorsel_kol, ozet_kol = st.columns([1, 2.5])
             with gorsel_kol:
                 st.image(wiki["gorsel_url"], caption=secilen_tur, use_column_width=True)
             with ozet_kol:
                 if wiki["ozet"]:
                     st.write(wiki["ozet"])
-                if ses_yolu is not None:
-                    st.audio(str(ses_yolu))
-        else:
-            if wiki and wiki["ozet"]:
-                st.write(wiki["ozet"])
-            if ses_yolu is not None:
-                st.audio(str(ses_yolu))
+        elif wiki["ozet"]:
+            st.write(wiki["ozet"])
+
+    if ses_url:
+        st.audio(ses_url)
+    else:
+        st.caption("Wikimedia'da ses verisi bulunamadı.")
 
     kartlar: list[tuple[str, str, str]] = []
     gosterilen_anahtarlar: set[str] = set()
