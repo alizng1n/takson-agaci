@@ -54,3 +54,19 @@ def test_wikipedia_ozeti_tr_oncelikli_ve_ceviri_yedegi(monkeypatch):
         "gorsel_url": "https://img/en.jpg",
         "ozet": "Çeviri: English text",
     }
+
+
+def test_ingilizce_metni_cevir_mymemory_yedegi(monkeypatch):
+    """GoogleTranslator hata verdiğinde MyMemoryTranslator yedeğinin çalıştığını doğrular."""
+    import deep_translator
+
+    class _HataGoogle:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def translate(self, text):
+            raise RuntimeError("TooManyRequests")
+
+    monkeypatch.setattr(deep_translator, "GoogleTranslator", _HataGoogle)
+    monkeypatch.setattr(app, "_mymemory_cevir", lambda metin: "Türkçe yedek çeviri")
+    assert app._ingilizce_metni_cevir("English text") == "Türkçe yedek çeviri"

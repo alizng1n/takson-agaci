@@ -214,19 +214,54 @@ def _wikipedia_api_cek(dil: str, baslik: str) -> dict[str, Any] | None:
         return None
 
 
-def _ingilizce_metni_cevir(metin: str) -> str:
-    """İngilizce özeti Türkçeye çevirir; hata durumunda orijinal metni döndürür."""
-    try:
-        from deep_translator import GoogleTranslator
+def _mymemory_cevir(metin: str) -> str:
+    """Metni 450 karakterlik parçalara bölerek MyMemoryTranslator ile çevirir."""
+    from deep_translator import MyMemoryTranslator
 
+    cevirmen = MyMemoryTranslator(source="en-GB", target="tr-TR")
+    parcalar: list[str] = []
+    kalan = metin.strip()
+    while kalan:
+        if len(kalan) <= 450:
+            parcalar.append(kalan)
+            break
+        kesim = kalan.rfind(". ", 0, 450)
+        if kesim == -1:
+            kesim = kalan.rfind(" ", 0, 450)
+        if kesim <= 0:
+            kesim = 450
+        else:
+            kesim += 1
+        parcalar.append(kalan[:kesim].strip())
+        kalan = kalan[kesim:].strip()
+
+    cevrilenler = [str(cevirmen.translate(p)).strip() for p in parcalar if p]
+    return " ".join(c for c in cevrilenler if c) or metin
+
+
+def _ingilizce_metni_cevir(metin: str) -> str:
+    """İngilizce özeti Google veya MyMemory ile Türkçeye çevirir."""
+    from deep_translator import GoogleTranslator
+
+    try:
         ceviri = GoogleTranslator(source="en", target="tr").translate(metin)
-        return str(ceviri).strip() if ceviri else metin
+        if ceviri and str(ceviri).strip() and str(ceviri).strip() != metin.strip():
+            return str(ceviri).strip()
     except Exception:
-        return metin
+        pass
+
+    try:
+        ceviri = _mymemory_cevir(metin)
+        if ceviri and ceviri.strip():
+            return ceviri.strip()
+    except Exception:
+        pass
+
+    return metin
 
 
 @st.cache_data(ttl=86400)
-def _wikipedia_ozeti_getir(tur_adi: str) -> dict[str, str] | None:
+def _wikipedia_ozeti_getir(tur_adi: str, _surum: int = 2) -> dict[str, str] | None:
     """İngilizce Wikipedia'dan görseli, Türkçe Wikipedia veya çeviriden özeti çeker."""
     if not tur_adi or not tur_adi.strip():
         return None
