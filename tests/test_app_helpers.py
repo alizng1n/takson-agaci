@@ -144,3 +144,21 @@ def test_wikimedia_ses_filtreleme_ve_onceliklendirme(monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: _SahteYanit())
     app._wikimedia_ses_url_getir.clear()
     assert app._wikimedia_ses_url_getir("Panthera leo") == "https://ex/Lionroar.wav"
+
+
+def test_canli_tahmin_girdisi_hazirla_medyan_doldurma():
+    """Eksik özelliklerin medyan ile doldurulup kullanıcı girdilerinin korunduğunu doğrular."""
+    import pandas as pd
+
+    df = pd.DataFrame(
+        {
+            "5-1_AdultBodyMass_g": [100.0, 200.0, 300.0],
+            "9-1_GestationLen_d": [30.0, 60.0, None],
+        }
+    )
+    girdi = app._canli_tahmin_girdisi_hazirla(
+        df,
+        ["5-1_AdultBodyMass_g", "9-1_GestationLen_d"],
+        {"5-1_AdultBodyMass_g": 500.0},
+    )
+    assert girdi == {"5-1_AdultBodyMass_g": 500.0, "9-1_GestationLen_d": 45.0}

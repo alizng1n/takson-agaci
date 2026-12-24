@@ -577,6 +577,29 @@ def _dendrogram_sekmesi(df: pd.DataFrame) -> None:
         st.image(gorsel_yolu, use_column_width=True)
 
 
+_CANLI_TAHMIN_OZELLIKLERI: list[str] = [
+    "5-1_AdultBodyMass_g",
+    "9-1_GestationLen_d",
+    "17-1_MaxLongevity_m",
+    "15-1_LitterSize",
+    "26-4_GR_MidRangeLat_dd",
+    "26-7_GR_MidRangeLong_dd",
+]
+
+
+def _canli_tahmin_girdisi_hazirla(
+    df: pd.DataFrame,
+    ozellikler: list[str],
+    kullanici_girdileri: dict[str, float],
+) -> dict[str, float]:
+    """Eksik özellikleri veri seti medyanlarıyla doldurarak tahmin girdisi üretir."""
+    medyanlar = df[ozellikler].median(numeric_only=True).fillna(0.0).to_dict()
+    return {
+        sutun: float(kullanici_girdileri.get(sutun, medyanlar.get(sutun, 0.0)))
+        for sutun in ozellikler
+    }
+
+
 @st.cache_resource
 def _pantheria_modeli_egit_ve_kaydet(
     _df: pd.DataFrame, model_tipi: str, min_ornek: int
@@ -619,7 +642,7 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
 
     if st.button("Modeli Eğit ve Değerlendir"):
         with st.spinner("Model eğitiliyor ve değerlendiriliyor..."):
-            _, sonuc, model_yolu = _pantheria_modeli_egit_ve_kaydet(
+            siniflandirici, sonuc, model_yolu = _pantheria_modeli_egit_ve_kaydet(
                 df, model_tipi, min_ornek
             )
             model_adi = "Random Forest" if model_tipi == "rf" else "KNN"
@@ -633,6 +656,7 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
                 dosya_yolu="pantheria_karmasiklik_matrisi.png",
             )
             st.session_state["model_lab_sonuc"] = {
+                "siniflandirici": siniflandirici,
                 "sonuc": sonuc,
                 "matris_yolu": matris_yolu,
                 "model_yolu": model_yolu,
@@ -655,6 +679,61 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
         m5.metric("CV Ort (3-kat)", f"{sonuc['cv_ort']:.4f}")
 
         st.image(kayitli["matris_yolu"], use_column_width=True)
+
+        siniflandirici = kayitli.get("siniflandirici")
+        if siniflandirici is not None:
+            with st.expander("Canlı Tahmin Dene", expanded=True):
+                st.caption(
+                    "Öne çıkan biyolojik ve coğrafi özellikleri girerek seçili "
+                    "modelle canlı takım tahmini yapabilirsiniz (diğer özellikler "
+                    "veri seti medyanıyla otomatik doldurulur)."
+                )
+                medyanlar = (
+                    df[siniflandirici.ozellikler]
+                    .median(numeric_only=True)
+                    .fillna(0.0)
+                    .to_dict()
+                )
+                girdi_ozellikleri = [
+                    s
+                    for s in _CANLI_TAHMIN_OZELLIKLERI
+                    if s in siniflandirici.ozellikler
+                ]
+                kullanici_girdileri: dict[str, float] = {}
+                for i in range(0, len(girdi_ozellikleri), 3):
+                    satir = girdi_ozellikleri[i : i + 3]
+                    sutunlar = st.columns(len(satir))
+                    for sutun_widget, sutun_adi in zip(sutunlar, satir):
+                        etiket = _PANTHERIA_ETIKETLER.get(sutun_adi, sutun_adi)
+                        varsayilan = float(medyanlar.get(sutun_adi, 0.0))
+                        kullanici_girdileri[sutun_adi] = sutun_widget.number_input(
+                            etiket,
+                            value=varsayilan,
+                            key=f"canli_tahmin_{sutun_adi}",
+                        )
+
+                if st.button("Tahmin Et", key="canli_tahmin_btn"):
+                    girdi = _canli_tahmin_girdisi_hazirla(
+                        df, siniflandirici.ozellikler, kullanici_girdileri
+                    )
+                    tahmin_sonuc = siniflandirici.detayli_tahmin_et(girdi, ilk_n=3)
+                    tahmin_etiketi = takim_etiketi(tahmin_sonuc["tahmin"])
+                    olasilik = tahmin_sonuc["olasilik"]
+                    if olasilik is not None:
+                        st.success(
+                            f"**Tahmin Edilen Takım:** {tahmin_etiketi} "
+                            f"(Olasılık: %{olasilik * 100:.1f})"
+                        )
+                    else:
+                        st.success(f"**Tahmin Edilen Takım:** {tahmin_etiketi}")
+
+                    if tahmin_sonuc["en_olasi_siniflar"]:
+                        st.markdown("**En Olası İlk 3 Takım**")
+                        for sinif_adi, oran in tahmin_sonuc["en_olasi_siniflar"]:
+                            st.write(
+                                f"{takim_etiketi(sinif_adi)} — **%{oran * 100:.1f}**"
+                            )
+                            st.progress(min(max(float(oran), 0.0), 1.0))
 
 
 def main() -> None:
