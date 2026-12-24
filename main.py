@@ -8,7 +8,14 @@ from src.agac import agaci_yazdir, ortak_ata_ve_mesafe
 from src.gorsel import dendrogram_ciz, karmasiklik_matrisi_ciz
 from src.model import MODELS_DIZINI, TurSiniflandirici, goreli_yol_metni
 from src.utils import baslik_yazdir, evet_hayir_al, tam_sayi_al
-from src.veri import agac_yukle, csv_yukle, tur_bilgisi_getir
+from src.veri import (
+    PANTHERIA_AGAC_YOLU,
+    agac_yukle,
+    csv_yukle,
+    pantheria_agac_olustur,
+    pantheria_yukle,
+    tur_bilgisi_getir,
+)
 
 TUR_RF_MODEL_YOLU = MODELS_DIZINI / "tur_rf.joblib"
 
@@ -41,10 +48,17 @@ def _menu_goster() -> None:
     print("[0] Çıkış")
 
 
+def _pantheria_agaci_getir() -> dict[str, Any]:
+    """PanTHERIA taksonomik ağacını diskten yükler; yoksa oluşturup kaydeder."""
+    if PANTHERIA_AGAC_YOLU.exists():
+        return agac_yukle(PANTHERIA_AGAC_YOLU)
+    return pantheria_agac_olustur(pantheria_yukle(), PANTHERIA_AGAC_YOLU)
+
+
 def _ortak_ata_isle(agac: dict[str, Any]) -> None:
     """Kullanıcıdan iki tür alıp ortak ata ve evrimsel mesafeyi gösterir."""
-    tur1 = input("1. Tür adı (örn. Aslan): ").strip()
-    tur2 = input("2. Tür adı (örn. Yunus): ").strip()
+    tur1 = input("1. Tür adı (örn. Panthera leo): ").strip()
+    tur2 = input("2. Tür adı (örn. Tursiops truncatus): ").strip()
     sonuc = ortak_ata_ve_mesafe(agac, tur1, tur2)
 
     if sonuc is None:
@@ -171,6 +185,7 @@ def main() -> None:
     """Uygulamayı başlatır ve etkileşimli terminal menüsünü çalıştırır."""
     try:
         agac = agac_yukle()
+        pantheria_agac = _pantheria_agaci_getir()
         df = csv_yukle()
     except Exception as hata:
         print(f"Veri yükleme hatası: {hata}")
@@ -187,8 +202,8 @@ def main() -> None:
             baslik_yazdir("TAKSONOMİK AĞAÇ")
             agaci_yazdir(agac)
         elif secim == 2:
-            baslik_yazdir("ORTAK ATA VE EVRİMSEL MESAFE")
-            _ortak_ata_isle(agac)
+            baslik_yazdir("ORTAK ATA VE EVRİMSEL MESAFE (PanTHERIA)")
+            _ortak_ata_isle(pantheria_agac)
         elif secim == 3:
             baslik_yazdir("TÜR KATALOĞU ARAMASI")
             _tur_incele_isle(df)
