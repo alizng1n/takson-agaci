@@ -1,6 +1,6 @@
 # Taksonomik Ağaç ve Canlılar Kataloğu
 
-Bu proje, **Mühendislikte Bilgisayar Uygulamaları I** dersi kapsamında geliştirilen modüler bir Python uygulamasıdır. Canlıların taksonomik sınıflandırmasını hiyerarşik ağaç veri yapısı ile modellemeyi, ekolojik ve biyolojik özelliklere göre analiz etmeyi, görselleştirmeyi ve makine öğrenmesi ile sınıf/takım tahmini yapmayı amaçlar.
+Bu proje, modüler olarak geliştirilen bir Python uygulamasıdır. Canlıların taksonomik sınıflandırmasını hiyerarşik ağaç veri yapısı ile modellemeyi, ekolojik ve biyolojik özelliklere göre analiz etmeyi, görselleştirmeyi ve makine öğrenmesi ile sınıf/takım tahmini yapmayı amaçlar.
 
 ## Veri Setleri
 
