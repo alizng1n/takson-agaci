@@ -14,8 +14,10 @@ import streamlit as st
 from src.agac import ortak_ata_ve_mesafe
 from src.gorsel import karmasiklik_matrisi_ciz, pantheria_dendrogram_ciz
 from src.model import MODELS_DIZINI, PantheriaSiniflandirici
+from src.rag_asistan import api_anahtari_al, baglam_olustur, yanit_uret
 from src.veri import (
     PANTHERIA_AGAC_YOLU,
+    PROJE_KOK,
     agac_yukle,
     pantheria_agac_olustur,
     pantheria_tur_bilgisi,
@@ -356,6 +358,120 @@ section[data-testid="stSidebar"] .block-container {
 }
 .sidebar-bilgi-karti p:last-child {
     margin-bottom: 0;
+}
+
+/* AI Asistan: modern sohbet (ChatGPT / Claude tarzi) */
+[data-testid="stChatMessageAvatarAssistant"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 50% !important;
+    width: 2.35rem !important;
+    height: 2.35rem !important;
+    min-width: 2.35rem !important;
+    padding: 2px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+}
+[data-testid="stChatMessageAvatarAssistant"] img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    border-radius: 50% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2px !important;
+    background-color: #FFFFFF !important;
+}
+[data-testid="stChatMessage"] {
+    display: flex !important;
+    align-items: flex-start !important;
+    width: fit-content !important;
+    max-width: 75% !important;
+    padding: 0.25rem 0 !important;
+    gap: 0.65rem !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin-bottom: 0.45rem !important;
+}
+[data-testid="stChatMessage"] [data-testid="stChatMessageContent"] {
+    flex: 0 1 auto !important;
+    width: fit-content !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 16px 16px 16px 4px !important;
+    padding: 12px 16px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+    color: #1E293B !important;
+    line-height: 1.6 !important;
+}
+[data-testid="stChatMessage"] [data-testid="stVerticalBlockBorderWrapper"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+}
+[data-testid="stChatMessage"] [data-testid="stExpander"] {
+    margin-top: 0.55rem !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    background-color: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    font-size: 0.86rem;
+}
+[data-testid="stChatMessage"] [data-testid="stExpander"] summary {
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.84rem !important;
+    color: #475569 !important;
+}
+[data-testid="stChatInput"] {
+    border-radius: 14px !important;
+    border: 1px solid #CBD5E1 !important;
+    background-color: #FFFFFF !important;
+    box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.08) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    margin-top: 0.5rem;
+}
+[data-testid="stChatInput"]:focus-within {
+    border-color: #0F766E !important;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18), 0 4px 14px -2px rgba(15, 23, 42, 0.08) !important;
+}
+[data-testid="stChatInput"] textarea {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+/* Kullanici mesaji (ozel HTML balon): tam saga yasli, yazi boyu kadar genis */
+.kullanici-satir {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+    margin: 0.35rem 0 0.6rem 0;
+}
+.kullanici-balon {
+    width: fit-content;
+    max-width: 75%;
+    background-color: #0F766E;
+    color: #FFFFFF;
+    border-radius: 18px 18px 4px 18px;
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
+    word-wrap: break-word;
+}
+.kullanici-ikon {
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: #F87171;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 </style>
 """
@@ -1154,6 +1270,134 @@ def _model_laboratuvari_sekmesi(df: pd.DataFrame) -> None:
                             st.progress(min(max(float(oran), 0.0), 1.0))
 
 
+_ORNEK_ASISTAN_SORULARI: list[str] = [
+    "Acinonyx jubatus (Çita) hakkında veri setindeki bilgiler neler?",
+    "Panthera leo ile Tursiops truncatus türlerini karşılaştır.",
+    "Veri setinde en çok tür hangi takımda bulunuyor?",
+]
+
+
+def _asistan_avatar_yolu() -> str | None:
+    """Varsa İSTE arma dosyasının yolunu döndürür, yoksa None."""
+    for aday in (
+        PROJE_KOK / "data" / "iste_arma.png",
+        PROJE_KOK / "assets" / "iste_arma.png",
+    ):
+        if aday.exists():
+            return str(aday)
+    return None
+
+
+def _kullanici_balonu_goster(metin: str) -> None:
+    """Kullanıcı mesajını sağa yaslı, yazı boyu kadar genişlikte balon olarak çizer."""
+    guvenli = html.escape(metin).replace("\n", "<br>")
+    st.markdown(
+        '<div class="kullanici-satir">'
+        f'<div class="kullanici-balon">{guvenli}</div>'
+        '<div class="kullanici-ikon">'
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="#FFFFFF">'
+        '<circle cx="12" cy="8" r="4"/>'
+        '<path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z"/>'
+        "</svg></div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _ai_asistan_sekmesi(df: pd.DataFrame) -> None:
+    """PanTHERIA veri seti üzerinde mini-RAG destekli AI asistan sohbet sekmesi."""
+    if "asistan_gecmisi" not in st.session_state:
+        st.session_state["asistan_gecmisi"] = []
+
+    api_key = api_anahtari_al()
+    asistan_avatar = _asistan_avatar_yolu()
+
+    with st.container(border=True):
+        ust_sol, ust_sag = st.columns([4, 1])
+        with ust_sol:
+            st.caption(
+                "PanTHERIA veri setindeki memeli türleri ve takımları hakkında "
+                "doğal dilde soru sorabilirsiniz. Yanıtlar yalnızca veri setinden "
+                "çekilen bağlam kullanılarak üretilir."
+            )
+        with ust_sag:
+            if st.button(
+                "Sohbeti Temizle", key="asistan_temizle", use_container_width=True
+            ):
+                st.session_state["asistan_gecmisi"] = []
+                st.rerun()
+
+        st.markdown("**Örnek Sorular**")
+        ornek_sutunlar = st.columns(len(_ORNEK_ASISTAN_SORULARI))
+        secilen_ornek: str | None = None
+        for idx, (sutun, ornek_soru) in enumerate(
+            zip(ornek_sutunlar, _ORNEK_ASISTAN_SORULARI)
+        ):
+            if sutun.button(
+                ornek_soru, key=f"asistan_ornek_{idx}", use_container_width=True
+            ):
+                secilen_ornek = ornek_soru
+
+    if not api_key:
+        st.info(
+            "**Gemini API anahtarı bulunamadı.** Asistanı kullanmak için proje "
+            "klasöründe `.streamlit/secrets.toml` dosyasını oluşturup aşağıdaki "
+            "satırı ekleyin (veya `GEMINI_API_KEY` ortam değişkenini tanımlayın):\n\n"
+            '```toml\nGEMINI_API_KEY = "BURAYA_API_ANAHTARINIZI_YAZIN"\n```'
+        )
+        return
+
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+    sohbet_kutusu = st.container(height=520, border=True)
+
+    yazilan_soru = st.chat_input(
+        "Örn. Aslan ile çitayı karşılaştır veya Rodentia takımı hakkında bilgi ver..."
+    )
+    aktif_soru = secilen_ornek or yazilan_soru
+
+    with sohbet_kutusu:
+        if not st.session_state["asistan_gecmisi"] and not aktif_soru:
+            with st.chat_message("assistant", avatar=asistan_avatar):
+                st.markdown(
+                    "Merhaba! Yukarıdaki örnek sorulardan birini seçebilir "
+                    "veya aşağıdaki kutudan kendi sorunuzu yazabilirsiniz."
+                )
+
+        for mesaj in st.session_state["asistan_gecmisi"]:
+            if mesaj["role"] == "user":
+                _kullanici_balonu_goster(mesaj["content"])
+            else:
+                with st.chat_message("assistant", avatar=asistan_avatar):
+                    st.markdown(mesaj["content"])
+                    if mesaj.get("baglam"):
+                        with st.expander("Kullanılan PanTHERIA Verisi", expanded=False):
+                            st.markdown(mesaj["baglam"])
+
+        if aktif_soru:
+            st.session_state["asistan_gecmisi"].append(
+                {"role": "user", "content": aktif_soru}
+            )
+            _kullanici_balonu_goster(aktif_soru)
+
+            baglam, _, _ = baglam_olustur(aktif_soru, df, _PANTHERIA_ETIKETLER)
+            with st.chat_message("assistant", avatar=asistan_avatar):
+                with st.spinner("PanTHERIA verileri taranıyor ve yanıt hazırlanıyor..."):
+                    yanit, hata = yanit_uret(aktif_soru, baglam, api_key)
+
+                if hata:
+                    gosterilen = hata
+                    st.error(hata)
+                else:
+                    gosterilen = yanit or ""
+                    st.markdown(gosterilen)
+
+                with st.expander("Kullanılan PanTHERIA Verisi", expanded=False):
+                    st.markdown(baglam)
+
+            st.session_state["asistan_gecmisi"].append(
+                {"role": "assistant", "content": gosterilen, "baglam": baglam}
+            )
+
+
 def main() -> None:
     """Streamlit uygulamasının ana giriş noktası."""
     st.markdown(_OZEL_CSS, unsafe_allow_html=True)
@@ -1176,6 +1420,7 @@ def main() -> None:
             - **Tür Kataloğu:** Takım filtresi kullanarak türlerin PanTHERIA veri setindeki biyolojik ve ekolojik kayıtlarını listeler.
             - **Dendrogram:** Seçilen takımdaki türlerin sayısal özelliklerine göre hiyerarşik benzerlik ağacı çizer.
             - **Modeller:** Random Forest ve KNN algoritmalarını eğiterek doğruluk metriklerini ve karmaşıklık matrisini sunar.
+            - **AI Asistan:** PanTHERIA veri seti üzerinde mini-RAG destekli doğal dil soruları yanıtlar.
             """
         )
 
@@ -1194,8 +1439,14 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-    sekme1, sekme2, sekme3, sekme4 = st.tabs(
-        ["Ortak Ata", "Tür Kataloğu", "Dendrogram", "Modeller"]
+    sekme1, sekme2, sekme3, sekme4, sekme5 = st.tabs(
+        [
+            "Ortak Ata",
+            "Tür Kataloğu",
+            "Dendrogram",
+            "Modeller",
+            "AI Asistan",
+        ]
     )
 
     with sekme1:
@@ -1206,6 +1457,8 @@ def main() -> None:
         _dendrogram_sekmesi(df)
     with sekme4:
         _model_laboratuvari_sekmesi(df)
+    with sekme5:
+        _ai_asistan_sekmesi(df)
 
 
 if __name__ == "__main__":
